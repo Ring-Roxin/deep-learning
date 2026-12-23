@@ -1,0 +1,40 @@
+name: TUM RGB-D grounding
+on:
+  push:
+    branches: [rgbd-grounding]
+    paths: ['.github/workflows/rgbd.yml', 'real/vision.py', 'real/extract.py', 'real/language.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU models
+        run: |
+          python -m pip install -q torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q -r real/requirements.txt
+      - name: Project scenes and score the crops
+        working-directory: real
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '3'
+        run: python -u extract.py --shard ${{ matrix.shard }} --parts 6 --log-data
+      - name: Save frozen scene measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rgbd-${{ matrix.shard }}
+          path: real/inference/*.json
+          retention-days: 14
