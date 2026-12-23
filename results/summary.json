@@ -1,0 +1,251 @@
+{
+  "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55
+  ],
+  "lr": 0.3,
+  "tau": 0.6,
+  "train": 256,
+  "valid": 600,
+  "rounds": 6,
+  "rows": [
+    {
+      "seed": 11,
+      "test": {
+        "hits": {
+          "front": 693,
+          "random": 668,
+          "geometry": 1097,
+          "oracle": 1194,
+          "loop": 1103,
+          "fixed": 1096,
+          "noise": 1074,
+          "ungated": 1103,
+          "t0": 693,
+          "t1": 929,
+          "t2": 1024,
+          "t3": 1082,
+          "t4": 1091,
+          "t5": 1091,
+          "t6": 1103
+        },
+        "rescued": 445,
+        "broken": 35,
+        "n": 1200
+      },
+      "hard": {
+        "hits": {
+          "front": 266,
+          "random": 290,
+          "geometry": 504,
+          "oracle": 582,
+          "loop": 508,
+          "fixed": 503,
+          "noise": 488,
+          "ungated": 508,
+          "t0": 266,
+          "t1": 409,
+          "t2": 465,
+          "t3": 493,
+          "t4": 504,
+          "t5": 504,
+          "t6": 508
+        },
+        "rescued": 258,
+        "broken": 16,
+        "n": 600
+      }
+    },
+    {
+      "seed": 22,
+      "test": {
+        "hits": {
+          "front": 707,
+          "random": 683,
+          "geometry": 1095,
+          "oracle": 1194,
+          "loop": 1088,
+          "fixed": 1121,
+          "noise": 707,
+          "ungated": 1100,
+          "t0": 707,
+          "t1": 1012,
+          "t2": 1063,
+          "t3": 1084,
+          "t4": 1088,
+          "t5": 1088,
+          "t6": 1088
+        },
+        "rescued": 417,
+        "broken": 36,
+        "n": 1200
+      },
+      "hard": {
+        "hits": {
+          "front": 279,
+          "random": 272,
+          "geometry": 495,
+          "oracle": 579,
+          "loop": 495,
+          "fixed": 522,
+          "noise": 279,
+          "ungated": 504,
+          "t0": 279,
+          "t1": 467,
+          "t2": 482,
+          "t3": 494,
+          "t4": 495,
+          "t5": 495,
+          "t6": 495
+        },
+        "rescued": 238,
+        "broken": 22,
+        "n": 600
+      }
+    },
+    {
+      "seed": 33,
+      "test": {
+        "hits": {
+          "front": 721,
+          "random": 719,
+          "geometry": 1087,
+          "oracle": 1194,
+          "loop": 1108,
+          "fixed": 1109,
+          "noise": 721,
+          "ungated": 1108,
+          "t0": 721,
+          "t1": 735,
+          "t2": 937,
+          "t3": 1048,
+          "t4": 1067,
+          "t5": 1102,
+          "t6": 1108
+        },
+        "rescued": 419,
+        "broken": 32,
+        "n": 1200
+      },
+      "hard": {
+        "hits": {
+          "front": 264,
+          "random": 306,
+          "geometry": 513,
+          "oracle": 584,
+          "loop": 508,
+          "fixed": 514,
+          "noise": 264,
+          "ungated": 508,
+          "t0": 264,
+          "t1": 319,
+          "t2": 438,
+          "t3": 483,
+          "t4": 483,
+          "t5": 502,
+          "t6": 508
+        },
+        "rescued": 260,
+        "broken": 16,
+        "n": 600
+      }
+    },
+    {
+      "seed": 44,
+      "test": {
+        "hits": {
+          "front": 701,
+          "random": 710,
+          "geometry": 1081,
+          "oracle": 1192,
+          "loop": 1083,
+          "fixed": 1071,
+          "noise": 1000,
+          "ungated": 1081,
+          "t0": 701,
+          "t1": 965,
+          "t2": 1030,
+          "t3": 1083,
+          "t4": 1083,
+          "t5": 1083,
+          "t6": 1083
+        },
+        "rescued": 424,
+        "broken": 42,
+        "n": 1200
+      },
+      "hard": {
+        "hits": {
+          "front": 268,
+          "random": 312,
+          "geometry": 516,
+          "oracle": 587,
+          "loop": 513,
+          "fixed": 512,
+          "noise": 484,
+          "ungated": 514,
+          "t0": 268,
+          "t1": 466,
+          "t2": 501,
+          "t3": 513,
+          "t4": 513,
+          "t5": 513,
+          "t6": 513
+        },
+        "rescued": 277,
+        "broken": 32,
+        "n": 600
+      }
+    },
+    {
+      "seed": 55,
+      "test": {
+        "hits": {
+          "front": 706,
+          "random": 674,
+          "geometry": 1076,
+          "oracle": 1194,
+          "loop": 1091,
+          "fixed": 1091,
+          "noise": 706,
+          "ungated": 1090,
+          "t0": 706,
+          "t1": 1001,
+          "t2": 1051,
+          "t3": 1072,
+          "t4": 1081,
+          "t5": 1091,
+          "t6": 1091
+        },
+        "rescued": 436,
+        "broken": 51,
+        "n": 1200
+      },
+      "hard": {
+        "hits": {
+          "front": 274,
+          "random": 282,
+          "geometry": 506,
+          "oracle": 586,
+          "loop": 516,
+          "fixed": 516,
+          "noise": 274,
+          "ungated": 515,
+          "t0": 274,
+          "t1": 473,
+          "t2": 491,
+          "t3": 511,
+          "t4": 514,
+          "t5": 516,
+          "t6": 516
+        },
+        "rescued": 274,
+        "broken": 32,
+        "n": 600
+      }
+    }
+  ]
+}

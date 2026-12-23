@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>视角选择实验室 · 3D 定位与递归自我改进</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#182f43;font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1130px;margin:auto;padding:23px 24px 42px}h1,h2,p,h3{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.6px}h2{font-size:19px}h3{font-size:16px}header,.row,nav,.visuals,.halves{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:17px}small,.small{font-size:13px;color:#53697b}.label{font:bold 12px/1.8 Arial;color:#007565;letter-spacing:1.65px}section{background:white;border:1px solid #d8e2e7;border-radius:17px;padding:20px 22px;margin-bottom:15px}button,select{font:inherit;color:#27475d;background:#fff;border:1px solid #cddae1;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}button:hover,select:hover{border-color:#007465}button[aria-pressed=true],button.primary{background:#12374a;color:white;border-color:#12374a}button:focus-visible,select:focus-visible{outline:3px solid #d0842d}nav{justify-content:flex-start;gap:6px}nav button{flex:1;min-width:42px;padding:6px 8px}.visuals,.halves{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:16px;margin:14px 0}.frame{background:linear-gradient(#f8fbfc,#eaf1f4);border-radius:12px;padding:12px 16px}.frame svg,svg.chart{display:block;width:100%;height:auto}.tag{font-weight:600;font-size:13px;color:#086954;background:#d9f3eb;padding:2px 9px;border-radius:6px}.bad{color:#98421c;background:#ffe9da}b{font-weight:600}#query{margin-top:10px;font-size:18px}.markers{display:inline-flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:#405b6f}.markers i{display:inline-block;background:var(--c);width:10px;height:10px;border-radius:3px;margin-right:4px}.markers label{cursor:pointer}input{accent-color:#00796c;vertical-align:middle}hr{margin:15px 0;border:0;border-top:1px solid #e1e8eb}.mini{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sub{color:#007565;font-size:14px;font-weight:600}.halves>div{min-width:0}#trace p{margin:7px 0}#trace{background:#f4f8fa;border-radius:9px;padding:12px 16px}details{border-top:1px solid #e1e8eb;padding-top:12px;margin-top:14px}summary{cursor:pointer;font-weight:600}.strip{overflow-x:auto}table{font-size:14px;width:100%;border-collapse:collapse;text-align:right;margin:10px 0}th,td{padding:6px 9px;white-space:nowrap;border-bottom:1px solid #dce6eb}th{background:#eff5f6}td:first-child,th:first-child{text-align:left}.hi{background:#e2f6ee}#manual{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}#manual button{padding:5px}#manual small{display:block;color:inherit;font-size:12px}#manual .chosen{box-shadow:inset 0 -4px #12b795}.bars{display:grid;grid-template-columns:minmax(70px,130px) 1fr 72px;gap:9px;align-items:center;margin-top:12px}.track{background:#edf1f4;height:12px;border-radius:3px;overflow:hidden}.track i{height:100%;display:block;background:#557896;transition:width .2s}footer{color:#576e7d;font-size:13px}#trace strong{font-size:18px}#threshold{width:min(210px,42vw)}#summary{margin-top:14px}#step{display:flex;align-items:center;gap:12px;margin:13px 0}#step nav{flex:1}#step button{font-size:14px}.nowrap{white-space:nowrap}
+@media(max-width:750px){main{padding:13px 10px}section{padding:14px;border-radius:12px}.visuals,.halves{grid-template-columns:1fr;gap:10px}.frame{padding:10px}#manual{grid-template-columns:repeat(4,1fr)}.row,header{gap:6px}.mini{gap:5px}button,select{font-size:14px;padding:5px 8px}#step{display:block}#step nav{margin-bottom:8px}#step nav button{min-width:28px;padding:5px}#step nav{gap:4px}.markers{gap:9px}.bars{grid-template-columns:100px 1fr 60px}h2{font-size:17px}#query{font-size:16px}}
+</style></head><body>
+<main>
+<header><div><div class="label">3D GROUNDING &nbsp; / &nbsp; RSI</div><h1>换个视角，能找到蓝箱吗？</h1></div><div class="mini"><span class="small">独立实验</span><select id="seed" aria-label="种子"></select><button id="play" class="primary">逐轮播放</button></div></header>
+<section>
+<div class="row"><h2>同一场景，比较两次选角</h2><div class="mini"><select id="kind" aria-label="案例分组"></select><select id="sample" aria-label="测试样本"></select></div></div>
+<p id="query"></p>
+<div id="step"><nav id="rounds" aria-label="选择保留的模型版本"></nav><span class="small" id="stage"></span></div>
+<div class="visuals"><div class="frame" id="first"></div><div class="frame" id="now"></div></div>
+<div class="row"><div class="markers"><span><i style="--c:#1769cc"></i>蓝箱 × 2</span><span><i style="--c:#d09b42"></i>其他箱子</span><span><i style="--c:#869aaa"></i>遮挡物</span><label><input type="checkbox" id="mark" checked>圈出真实目标</label></div><span class="small">虚线圈是事后标注，网络看不到颜色与答案。</span></div>
+<hr><div class="row"><b>自己试一个视角</b><button id="reset">回到模型选择</button></div>
+<p class="small" style="margin:4px 0 9px">下方为目标侧面可见率，绿色下划线表示模型选择。切换相机只改变右图，指令中的左右始终以门口为准。</p>
+<div id="manual"></div>
+<details><summary>为什么它选这个视角？查看八个打分</summary><div class="strip"><table id="scores"></table></div><p class="small">前四个特征由无色几何给出。分数越高越优先，分数不代表概率。可见率仅供事后评估。</p></details>
+</section>
+<section><div class="row"><h2>一轮更新留下了什么证据？</h2><span class="sub" id="scope"></span></div>
+<div class="halves"><div><div id="graph"></div><div class="markers"><span><i style="--c:#007469"></i>常规测试</span><span><i style="--c:#c17329"></i>重遮挡测试</span></div><p class="small">测试曲线在训练完成后回放。只用验证集决定模型去留。</p></div><div id="trace" aria-live="polite"></div></div>
+<details><summary>逐轮核对训练日志</summary><div class="strip"><table id="logs"></table></div><p class="small">“救回”表示首选失败、备选成功。“守住”表示首选成功、备选失败。两项相加为有效偏好对数。</p></details>
+</section>
+<section><div class="row"><h2>动手验证：换个成功标准会怎样？</h2><select id="split" aria-label="测试分布"><option value="test">常规遮挡</option><option value="hard">重遮挡</option></select></div>
+<p class="small" id="sens"></p><div class="mini" style="margin:12px 0"><label for="threshold">判定阈值 <b id="thresholdText"></b></label><input type="range" min="10" max="100" step="5" value="60" id="threshold"><button id="restore">恢复 60%</button></div>
+<div class="bars" id="bars"></div><p id="summary"></p></section>
+<footer>三维合成场景，八个正交相机。每个候选视角按朝向相机的竖直面采样，每面 16 点。本次训练与回放的可见率标准为 <span id="usedTau"></span>。这里复放真实实验日志，不进行在线训练。</footer>
+</main>
+<script>
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id), pct=x=>(100*x).toFixed(1)+'%', fmt=x=>Number(x).toFixed(3);
+let row,ex,t=D.rounds,manual=null,timer=null;
+const option=(label,val)=>new Option(label,val);
+const dirs=['门口','右前','右侧','右后','正后','左后','左侧','左前'];
+function scene(e,v,show=true){
+ let a=v*Math.PI/4, dx=Math.sin(a),dy=-Math.cos(a),phi=Math.PI/10;
+ function proj(x,y,z){return [230+(-dy*x+dx*y)*54,166+((x*dx+y*dy)*Math.sin(phi)-z*Math.cos(phi))*54]}
+ let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 247" role="img" aria-label="V'+v+' 三维正交投影">';
+ const points=p=>p.map(q=>proj(...q).map(n=>n.toFixed(2)).join(',')).join(' ');
+ function poly(p,fill,edge='#284661',w=.65){s+='<polygon points="'+points(p)+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="'+w+'" stroke-linejoin="round"/>'}
+ const square=(x,y,z,r)=>[[x-r,y-r,z],[x+r,y-r,z],[x+r,y+r,z],[x-r,y+r,z]];
+ poly(square(0,0,0,2.62),'#dae6ea','#9bb1bd',1.2);
+ for(let i=-2.5;i<=2.5;i++){for(let p of [[[i,-2.5,0],[i,2.5,0]],[[-2.5,i,0],[2.5,i,0]]])s+='<polyline points="'+points(p)+'" stroke="#f6fafb" stroke-width="1.1"/>'}
+ const order=e.boxes.map(([x,y,z],i)=>[x*dx+y*dy,i]).sort((a,b)=>a[0]-b[0]);
+ for(let [,i] of order){
+  let [x,y,h]=e.boxes[i],blue=i==e.target||i==3;
+  let c=blue?['#2354ad','#2479d7','#cedce7']:i<3?['#bf7c27','#e6a646','#cedce7']:i==4?['#e5ecef','#fff','#fff']:['#6d8699','#91a7b6','#bacbd6'];
+  let base=square(x,y,0,.42),top=square(x,y,h,.42);
+  for(let [l,r,near,k] of [[0,1,-dy,1],[1,2,dx,0],[2,3,dy,1],[3,0,-dx,0]]){
+   if(near<1e-6)continue;poly([base[l],base[r],top[r],top[l]],c[k]);
+   if(i<4){let path=[l,r].map(j=>[...top[j].slice(0,2),h*.83]);s+='<polyline points="'+points(path)+'" stroke="#173448" opacity=".42" stroke-width="1.2"/>'}
+  }
+  poly(top,c[2]);if(i<4)poly(square(x,y,h,.31),'none','#849baa',.55);
+ }
+ const [x,y]=e.boxes[e.target], [cx,cy]=proj(x,y,.53);
+ if(show){for(let [c,w] of [['white',5],['#bd3a51',2.4]])s+='<circle cx="'+cx+'" cy="'+cy+'" r="36" fill="none" stroke="'+c+'" stroke-dasharray="6 4" stroke-width="'+w+'"/>'}
+ return s+'</svg>'
+}
+function frame(v,name){
+ const r=ex.vis[v],ok=r>=D.tau;
+ return '<div class="row"><b>'+name+'　V'+v+' '+dirs[v]+'</b><span class="tag '+(ok?'':'bad')+'">'+(ok?'成功':'漏检')+'</span></div>'+scene(ex,v,$('mark').checked)+'<div class="row"><span class="small">目标侧面可见率</span><b>'+pct(r)+'</b></div>'
+}
+function graph(){
+ const W=420,H=200,x=i=>39+60*i,y=r=>167-145*r;
+ let s='<svg role="img" aria-label="各轮测试成功率" class="chart" viewBox="0 0 420 200">';
+ for(let j=0;j<=4;j++)s+='<path stroke="#dee7ea" d="M39 '+y(j/4)+'H403"/><text x="33" y="'+(y(j/4)+4)+'" text-anchor="end" font-size="12" fill="#5b7182">'+j*25+'%</text>';
+ s+='<path stroke="#536579" stroke-dasharray="4 4" d="M'+x(t)+' 16V167"/>';
+ for(let i=0;i<=D.rounds;i++)s+='<text x="'+x(i)+'" y="187" text-anchor="middle" font-size="13" fill="#364f60">R'+i+'</text>';
+ for(let [key,c] of [['test','#007469'],['hard','#c17329']]){
+ const d=row[key],pts=Array.from({length:D.rounds+1},(_,i)=>[x(i),y(d.hits['t'+i]/d.n)]);
+ s+='<polyline stroke="'+c+'" stroke-width="2.8" stroke-linejoin="round" fill="none" points="'+pts.join(' ')+'"/>';
+ pts.forEach(([a,b],i)=>s+='<circle cx="'+a+'" cy="'+b+'" r="'+(t==i?5:3)+'" fill="'+c+'"><title>R'+i+' '+pct(d.hits['t'+i]/d.n)+'</title></circle>');
+ }
+ $('graph').innerHTML=s+'</svg>'
+}
+function table(id,labels,rows,hi){$(id).innerHTML='<thead><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i==hi?'hi':'')+'">'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody>'}
+function refresh(){
+ let pick=ex.picks[t],v=manual??pick;
+ $('query').textContent='“从门口看，找到白柱'+(ex.side<0?'左':'右')+'边的蓝箱子。”';
+ $('first').innerHTML=frame(0,'初始');$('now').innerHTML=frame(v,manual==null?'第 '+t+' 轮':'手动');
+ $('stage').textContent=t?(row.logs[t-1].accepted?'已更新':'未通过验证，保留上轮参数'):'初始策略，固定从门口看';
+ $('rounds').innerHTML=Array.from({length:D.rounds+1},(_,i)=>'<button aria-pressed="'+(i==t)+'" data-round="'+i+'">R'+i+'</button>').join('');
+ $('manual').innerHTML=ex.vis.map((p,i)=>'<button class="'+(i==pick?'chosen':'')+'" data-view="'+i+'" aria-pressed="'+(i==v)+'">V'+i+'<small>'+pct(p)+'</small></button>').join('');
+ table('scores',['相机','平均无遮挡度','最差无遮挡度','靠前程度','门口朝向','网络分数','实际可见率'],ex.features.map((a,i)=>['V'+i,...a.map(fmt),fmt(ex.scores[t][i]),pct(ex.vis[i])]),pick);
+ table('logs',['轮次','救回','守住','更新前损失','更新后损失','原验证命中','候选命中','处理'],row.logs.map(l=>['R'+l.round,l.rescued,l.protected,fmt(l.loss_before),fmt(l.loss_after),l.val_before,l.val_proposal,l.accepted?'采用':'回退']),t-1);
+ graph();
+ $('scope').textContent='种子 '+row.seed+'　R'+t;
+ let l=row.logs[t-1],p=row.pairs[t-1];
+ $('trace').innerHTML='<strong>常规 '+pct(row.test.hits['t'+t]/row.test.n)+'　重遮挡 '+pct(row.hard.hits['t'+t]/row.hard.n)+'</strong>'+(t?'<p>'+D.train+' 条新场景产生 <b>'+l.pairs+' 对偏好</b>。其中 '+l.rescued+' 次备选救回，'+l.protected+' 次首选胜出。</p><p>排序损失 '+fmt(l.loss_before)+' → '+fmt(l.loss_after)+'。验证命中 '+l.val_before+' → '+l.val_proposal+' / '+D.valid+'，<b>'+(l.accepted?'采用新参数':'回退到原参数')+'</b>。</p>'+(p?'<p class="small">本轮训练样本 #'+p.id+'　首选 V'+p.policy+' 得 '+p.r_policy+'，备选 V'+p.probe+' 得 '+p.r_probe+'，偏好 V'+p.preferred_or_minus1+'。</p>':''):'<p>输出层权重全为零，视角只按它与门口方向的接近程度排序。下一轮开始比较首选与随机备选。</p>');
+}
+function sensitivity(){
+ const p=$('threshold').value/100,split=$('split').value;
+ $('thresholdText').textContent=Math.round(p*100)+'%';
+ const N=D.rows.reduce((z,r)=>z+r[split].n,0),ratios={};
+ $('sens').textContent='合并 '+D.rows.length+' 个种子的 '+N+' 条测试记录。只重算成功率，不重新训练，也不改变上方回放。';
+ $('bars').innerHTML=Object.entries({front:'固定门口',geometry:'几何规则',fixed:'固定采集训练',loop:'递归闭环'}).map(([k,name])=>{
+ let a=D.rows.reduce((z,r)=>z+r.hist[split][k].slice(Math.ceil(32*p)).reduce((u,v)=>u+v,0),0)/N;
+ ratios[k]=a;return '<span>'+name+'</span><div class="track"><i style="width:'+100*a+'%;'+(k=='loop'?'background:#007469':'')+'"></i></div><b>'+(a*100).toFixed(2)+'%</b>'
+ }).join('');
+ const diff=(ratios.loop-ratios.fixed)*100;
+ $('summary').textContent='闭环相对固定采集训练的差值为 '+(diff>0?'+':'')+diff.toFixed(2)+' 个百分点。两组使用相同的场景数与尝试次数。';
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='逐轮播放'}
+function selectExample(){stop();ex=row.examples[+$('sample').value];manual=null;refresh()}
+function selectKind(){$('sample').replaceChildren(...row.examples.flatMap((e,i)=>e.kind==$('kind').value?[option('测试 #'+e.id,i)]:[]));selectExample()}
+function selectSeed(){row=D.rows[+$('seed').value];$('kind').replaceChildren(...[...new Set(row.examples.map(e=>e.kind))].map(k=>option(k,k)));selectKind()}
+$('seed').replaceChildren(...D.rows.map((r,i)=>option('种子 '+r.seed,i)));
+$('seed').onchange=selectSeed;$('kind').onchange=selectKind;$('sample').onchange=selectExample;
+$('mark').onchange=refresh;$('threshold').oninput=$('split').onchange=sensitivity;
+$('restore').onclick=()=>{$('threshold').value=D.tau*100;sensitivity()};
+$('rounds').onclick=e=>{let b=e.target.closest('button');if(b){stop();t=+b.dataset.round;manual=null;refresh()}};
+$('manual').onclick=e=>{let b=e.target.closest('button');if(b){stop();manual=+b.dataset.view;refresh()}};
+$('reset').onclick=()=>{manual=null;refresh()};
+$('play').onclick=()=>{if(timer)return stop();manual=null;if(t==D.rounds)t=0;refresh();$('play').textContent='暂停播放';timer=setInterval(()=>{++t;refresh();if(t==D.rounds)stop()},1800)};
+if(D){$('usedTau').textContent=pct(D.tau);$('restore').textContent='恢复 '+Math.round(D.tau*100)+'%';$('threshold').value=D.tau*100;selectSeed();sensitivity()}else{document.querySelector('main').textContent='这是模板。请打开 results/replay.html 查看实验，或运行 python run.py 生成回放。'}
+</script></body></html>
