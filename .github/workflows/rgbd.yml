@@ -58,3 +58,26 @@ jobs:
           python -u reproduce.py
           python locate.py --frame livingroom_14 --query "帮我找台灯左侧的椅子。" > /dev/null
           test -s grounded/prediction.json
+      - name: Reproject the test targets and independently recompute IoU
+        working-directory: real
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -u visibility.py
+      - name: Run fresh RGB-D inference on a held-out photo without annotations
+        working-directory: real
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '3'
+        run: |
+          python -m pip install -q torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q -r requirements.txt
+          python locate.py --rgb data/livingroom_14_image.png --depth data/livingroom_14_depth.png --query "帮我找台灯左侧的椅子。" --out newone > /dev/null
+          test -s newone/prediction.ply
+          test -s newone/mask.png
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a,b=[json.loads(Path(p+'/prediction.json').read_text()) for p in ('grounded','newone')]
+          assert (a['camera'],a['instance'])==(b['camera'],b['instance'])
+          print('PASS fresh RGB-D and cached inference agree on selected view and object')
+          PY
