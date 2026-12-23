@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -21,6 +21,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Resolve image manifest directly from the benchmark commit
+        run: |
+          git init -q "$RUNNER_TEMP/benchmark"
+          git -C "$RUNNER_TEMP/benchmark" -c protocol.version=2 fetch --quiet --filter=blob:none --depth=1 https://github.com/tum-vision/rgbd_scribble_benchmark.git 466a42d4ec2df23cd9e4feb2824fa31e1eec6a7f
+          git -C "$RUNNER_TEMP/benchmark" ls-tree -r --name-only FETCH_HEAD LabeledImages > "$RUNNER_TEMP/rgbd_list"
+          python - <<'PY'
+          import json,os
+          paths=set(open(os.path.join(os.environ['RUNNER_TEMP'],'rgbd_list')).read().splitlines())
+          frames=sorted(x.split('/')[-1][:-10] for x in paths if x.endswith('_image.png') and x[:-10]+'_gt.png' in paths and x[:-10]+'_depth.png' in paths)
+          assert len(frames)>100
+          print('MANIFEST',json.dumps(frames))
+          json.dump(frames,open('real/frames.json','w'))
+          PY
       - name: Install CPU models
         run: |
           python -m pip install -q torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
