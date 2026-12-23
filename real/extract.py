@@ -93,7 +93,6 @@ def main():
     ap.add_argument('--parts',type=int,default=1)
     ap.add_argument('--cache',type=Path,default=Path('data'))
     ap.add_argument('--out',type=Path,default=Path('inference'))
-    ap.add_argument('--log-data',action='store_true',help='Emit compact machine-readable measurements for reproducibility')
     ap.add_argument('--limit',type=int)
     ap.add_argument('--only',nargs='+')
     ap.add_argument('--ply',action='store_true')
@@ -101,12 +100,12 @@ def main():
     args.out.mkdir(exist_ok=True,parents=True)
     labels=[s.split(';')[0] for s in get_file('ColorPalette/LabelColorMapping.csv',args.cache).read_text().splitlines()[1:]]
     keys=args.only or manifest()[args.shard::args.parts][:args.limit]
-    print('INPUT',json.dumps(keys),flush=True)
+    print('INPUT',len(keys),'frames',flush=True)
     assert keys
     models=Models()
     print('CLIP_REVISION',models.version,flush=True)
     text=models.encode_text(WORDS)
-    for name in keys:
+    for index,name in enumerate(keys,1):
         if not re.fullmatch('[A-Za-z0-9_-]+',name): raise ValueError(name)
         rgb=frame(name,args.cache,'image')
         depth=frame(name,args.cache,'depth')
@@ -119,12 +118,7 @@ def main():
         (args.out/(name+'.json')).write_bytes(blob)
         if args.ply:
             save_ply(args.out/(name+'.ply'),xyz,rgb)
-        print('FRAME',name,pack['npoints'],len(props),len(tasks),flush=True)
-        if args.log_data:
-            # Only public benchmark measurements. No local files, RGB or credentials.
-            encoded=base64.b64encode(zlib.compress(blob,9)).decode()
-            for i in range(0,len(encoded),6000):
-                print('TUM_RESULT',name,i//6000,encoded[i:i+6000],flush=True)
+        print('Processed',index,'of',len(keys),flush=True)
     print('FINISHED',len(keys))
 
 if __name__=='__main__':

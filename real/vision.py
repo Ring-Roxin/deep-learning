@@ -143,8 +143,9 @@ class Models:
         self.names=weights.meta['categories']
         self.segment=maskrcnn_resnet50_fpn(weights=weights,min_size=600,max_size=800).eval()
         model='openai/clip-vit-base-patch32'
-        self.clip=CLIPModel.from_pretrained(model).eval()
-        self.processor=CLIPProcessor.from_pretrained(model)
+        revision='3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268'
+        self.clip=CLIPModel.from_pretrained(model,revision=revision).eval()
+        self.processor=CLIPProcessor.from_pretrained(model,revision=revision)
         self.version=self.clip.config._commit_hash
 
     def encode_text(self, words):

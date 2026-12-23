@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+inference/
+frozen.json.gz
+weights.json
+results/
+geom/
+rerun/
+grounded/
+replay.html
+*.ply

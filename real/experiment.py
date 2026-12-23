@@ -1,4 +1,4 @@
-"""Five-fold, frame-held-out evaluation of a learned view policy. NumPy only."""
+"""Frame-held-out evaluation of a learned view policy. NumPy only."""
 import argparse,json,gzip,csv
 from pathlib import Path
 import numpy as np
@@ -20,18 +20,19 @@ def cache(records,path):
     raw=json.dumps(records,ensure_ascii=False,separators=(',',':')).encode()
     Path(path).write_bytes(gzip.compress(raw,compresslevel=9,mtime=0))
 
-def prepare(records):
+def prepare(records,kind="fusion"):
+    if not records: raise ValueError("No measurements. Unpack frozen.json.gz or run extract.py first.")
     names=sorted(r['name'] for r in records)
     assert len(set(names))==len(names) and len(names)>=5
-    rng=np.random.default_rng(20261223)
-    folds={str(name):i%5 for i,name in enumerate(rng.permutation(names))}
+    # Freeze the split before assessing the held-out shards. 1 and 5 were used for pilot checks.
+    folds={name:i%6 for i,name in enumerate(names)}
     metadata=[];xs=[]; pred=[];iou=[];biou=[]
     for r in sorted(records,key=lambda r:r['name']):
         sc=r['scene']
         for j,t in enumerate(r['targets']):
             q=t['text']
             # Predictions receive only detached scene observations and the query string.
-            x=features(sc,q)
+            x=features(sc,q,kind)
             ids=[select_object(sc,q,v) for v in range(len(x))]
             xs.append(x);pred.append(ids)
             def metric(k):
@@ -44,10 +45,9 @@ def prepare(records):
 
 def fit_loop(x_train,reward,x_valid,judge,seed,fold,mode,lr):
     # The two callables only return the values of the chosen actions.
-    p=init(seed)
+    p=init(seed,x_train.shape[2])
     val=judge(choose(x_valid,p))
     history=[p];trace=[];pairs=[]
-    rows=np.arange(len(x_train))
     for t in range(1,NROUND+1):
         rng=np.random.default_rng([seed,fold,t,117])
         v=choose(x_train,history[0] if mode=='fixed' else p)
@@ -72,13 +72,21 @@ def fit_loop(x_train,reward,x_valid,judge,seed,fold,mode,lr):
 
 def describe(x,b):
     return dict(n=len(x),miou=100*float(np.mean(x)),acc25=100*float(np.mean(x>=.25)),
-                acc50=100*float(np.mean(x>=.5)),box25=100*float(np.mean(b>=.25)),
+                acc50=100*float(np.mean(x>=.5)),
+                acc60=100*float(np.mean(x>=.60)),acc80=100*float(np.mean(x>=.80)),box25=100*float(np.mean(b>=.25)),
                 box50=100*float(np.mean(b>=.50)))
 
-def run(records,seeds=SEEDS,lr=.25):
-    m,x,ids,gt,boxes,folds=prepare(records)
+def run(records,seeds=SEEDS,lr=.25,kind="fusion"):
+    m,x,ids,gt,boxes,folds=prepare(records,kind)
     groups=np.array([p['fold'] for p in m])
     targets=np.arange(len(x))
+    train=targets[np.isin(groups,[1,4,5])]
+    valid=targets[groups==2]
+    test=targets[np.isin(groups,[0,3])]
+    assert min(len(train),len(valid),len(test))>0
+    assert not set(train)&set(test)
+    assert not set(train)&set(valid)
+    assert not set(valid)&set(test)
     all_runs={}; detail={}; hist={}
     for seed in seeds:
         selections={'original':np.zeros(len(x),int),
@@ -87,35 +95,37 @@ def run(records,seeds=SEEDS,lr=.25):
                     'oracle':gt.argmax(1)}
         for k in list(MODES)+['R'+str(i) for i in range(NROUND+1)]:
             selections[k]=np.full(len(x),-1,int)
-        for fold in range(5):
-            test=targets[groups==fold]
-            valid=targets[groups==(fold+1)%5]
-            train=targets[(groups!=fold)&(groups!=(fold+1)%5)]
-            assert min(len(train),len(valid),len(test))>0
-            for mode in MODES:
-                state,log,pairs=fit_loop(x[train],lambda v:gt[train,v],
-                      x[valid],lambda v:float(gt[valid,v].mean()),seed,fold,mode,lr)
-                selections[mode][test]=choose(x[test],state[-1])
-                ref=f'{seed}-{fold}-{mode}'
-                hist[ref]=dict(log=log,weights=[[v.tolist() for v in p] for p in state],
-                               train_ids=train.tolist(),feedback=[r.tolist() for r in pairs])
-                if mode=='loop':
-                    for j,p in enumerate(state):selections['R'+str(j)][test]=choose(x[test],p)
-        assert all((s>=0).all() for s in selections.values())
-        vals={k:gt[targets,v] for k,v in selections.items()}
+        if kind=='fusion':
+            selections['max_clip']=x[:,:,11].argmax(1)
+            selections['vote']=x[:,:,13].argmax(1)
+        fold=0  # fixed split identifier in seed derivation and log keys
+        for mode in MODES:
+            state,log,pairs=fit_loop(x[train],lambda v:gt[train,v],
+                  x[valid],lambda v:float(gt[valid,v].mean()),seed,fold,mode,lr)
+            selections[mode][test]=choose(x[test],state[-1])
+            ref=f'{seed}-{fold}-{mode}'
+            hist[ref]=dict(log=log,weights=[[v.tolist() for v in p] for p in state],
+                           train_ids=train.tolist(),feedback=[r.tolist() for r in pairs])
+            if mode=='loop':
+                for j,p in enumerate(state):selections['R'+str(j)][test]=choose(x[test],p)
+        assert all((s[test]>=0).all() for s in selections.values())
+        selections={k:v[test] for k,v in selections.items()}
+        vals={k:gt[test,v] for k,v in selections.items()}
         assert np.array_equal(selections['loop'],selections['R6'])
-        all_runs[str(seed)]={k:describe(vals[k],boxes[targets,v]) for k,v in selections.items()}
+        all_runs[str(seed)]={k:describe(vals[k],boxes[test,v]) for k,v in selections.items()}
         detail[str(seed)]={k:v.tolist() for k,v in selections.items()}
     summary={}
     for k in all_runs[str(seeds[0])]:
         ms=[all_runs[str(s)][k] for s in seeds]
         summary[k]={key:round(float(np.mean([r[key] for r in ms])),5) for key in ms[0]}
         summary[k]['sd_miou']=round(float(np.std([r['miou'] for r in ms],ddof=int(len(ms)>1))),5)
-    return dict(seeds=list(seeds),lr=lr,rounds=NROUND,frames=len(records),queries=len(x),
-        no_proposal=sum(d['nprops']==0 for d in m),spatial=sum(d['spatial'] for d in m),
+    heldout=[m[i] for i in test]
+    return dict(seeds=list(seeds),lr=lr,kind=kind,rounds=NROUND,frames=len(records),queries=len(x),
+        train=len(train),validation=len(valid),test=len(test),test_active_frames=len(set(d['frame'] for d in heldout)),
+        no_proposal=sum(d['nprops']==0 for d in heldout),spatial=sum(d['spatial'] for d in heldout),
         eligible_frames=len({d['frame'] for d in m}),folds=folds,summary=summary,
-        runs=all_runs),dict(info=m,decisions=detail,pred_id=ids.tolist(),iou=gt.tolist(),
-                          box_iou=boxes.tolist(),features=x.tolist()),hist
+        runs=all_runs),dict(info=heldout,all_rows=m,train_ids=train.tolist(),valid_ids=valid.tolist(),test_ids=test.tolist(),decisions=detail,pred_id=ids[test].tolist(),iou=gt[test].tolist(),
+                          box_iou=boxes[test].tolist(),features=x[test].tolist()),hist
 
 def write(out,outputs):
     summary,details,logs=outputs
@@ -146,7 +156,8 @@ if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--input',type=Path,default=Path('frozen.json.gz'))
     ap.add_argument('--out',type=Path,default=Path('rerun'))
+    ap.add_argument('--kind',choices=['geometry','fusion'],default='fusion')
     ap.add_argument('--lr',type=float,default=.25)
     ap.add_argument('--seeds',nargs='+',type=int,default=list(SEEDS))
     args=ap.parse_args()
-    write(args.out,run(read_records(args.input),args.seeds,args.lr))
+    write(args.out,run(read_records(args.input),args.seeds,args.lr,args.kind))

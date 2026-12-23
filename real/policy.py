@@ -1,4 +1,4 @@
-"""The selector gets predicted geometry and the parsed instruction only."""
+"""The selector gets observations and the instruction, without access to labels."""
 import numpy as np
 from language import LEX,parse
 
@@ -7,7 +7,7 @@ def prior(scene, label):
     hint=LEX[label][3] if isinstance(label,int) else ''
     return (confidence+.05)*np.array([6. if x==hint else 1. for x in scene['hints']])
 
-def features(scene,query):
+def geometry(scene,query):
     label,side,anchor=parse(query)
     g=np.array(scene['geom'],float)
     n=len(scene['hints'])
@@ -32,6 +32,8 @@ def select_object(scene,query,view):
     label,side,anchor=parse(query)
     if not scene['hints']: return -1
     logits=np.asarray(scene['clip'][view],float)/10000.
+    if isinstance(label,str):label=scene["words"].index(label)
+    if isinstance(anchor,str):anchor=scene["words"].index(anchor)
     raw=logits[:,label]
     valid=raw>-.9
     if not valid.any(): return -1
@@ -45,9 +47,33 @@ def select_object(scene,query,view):
         score+=.06*side*(x-x.mean())/max(.15,float(np.ptp(x)))
     return int(np.where(valid,score,-np.inf).argmax())
 
-def init(seed):
+def features(scene,query,kind='fusion'):
+    """Geometry-only is a pre-view ablation. Fusion scores six already rendered views."""
+    x=geometry(scene,query)
+    if kind=='geometry':
+        return x
+    lab,side,anchor=parse(query)
+    if isinstance(lab,str): lab=scene['words'].index(lab)
+    n=len(x)
+    extra=np.zeros((n,10))
+    if not scene['hints']: return np.column_stack([x,extra])
+    selected=[select_object(scene,query,k) for k in range(n)]
+    hint=LEX[lab][3] if isinstance(lab,int) and lab<len(LEX) else ''
+    for k,j in enumerate(selected):
+        if j<0: continue
+        scores=np.asarray(scene['clip'][k],float)[:,lab]/10000.
+        s=scores[j]
+        rest=np.delete(scores,j)
+        second=max([.10]+list(rest))
+        occ,area,cen,fill=scene['geom'][k][j]
+        match=float(scene['hints'][j]==hint and bool(hint))
+        extra[k]=[1.,np.clip((s-.22)*10,-1,1),np.clip((s-second)*10,-1,1),
+            selected.count(j)/n,match,scene['conf'][j],occ,np.sqrt(area),cen,fill]
+    return np.column_stack([x,extra])
+
+def init(seed,dim=20):
     rng=np.random.default_rng(seed)
-    return [rng.normal(0,.35,(10,16)),np.zeros(16),np.zeros(16)]
+    return [rng.normal(0,.35,(dim,16)),np.zeros(16),np.zeros(16)]
 
 def forward(x,params):
     w,b,out=params

@@ -2,18 +2,15 @@ name: TUM RGB-D grounding
 on:
   push:
     branches: [rgbd-grounding]
-    paths: ['.github/workflows/rgbd.yml', 'real/vision.py', 'real/extract.py', 'real/language.py']
+    paths: ['.github/workflows/rgbd.yml', 'real/*.py', 'real/*.html', 'real/requirements.txt']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   measure:
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,33 +18,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Resolve image manifest directly from the benchmark commit
-        run: |
-          git init -q "$RUNNER_TEMP/benchmark"
-          git -C "$RUNNER_TEMP/benchmark" -c protocol.version=2 fetch --quiet --filter=blob:none --depth=1 https://github.com/tum-vision/rgbd_scribble_benchmark.git 466a42d4ec2df23cd9e4feb2824fa31e1eec6a7f
-          git -C "$RUNNER_TEMP/benchmark" ls-tree -r --name-only FETCH_HEAD LabeledImages > "$RUNNER_TEMP/rgbd_list"
-          python - <<'PY'
-          import json,os
-          paths=set(open(os.path.join(os.environ['RUNNER_TEMP'],'rgbd_list')).read().splitlines())
-          frames=sorted(x.split('/')[-1][:-10] for x in paths if x.endswith('_image.png') and x[:-10]+'_gt.png' in paths and x[:-10]+'_depth.png' in paths)
-          assert len(frames)>100
-          print('MANIFEST',json.dumps(frames))
-          json.dump(frames,open('real/frames.json','w'))
-          PY
-      - name: Install CPU models
-        run: |
-          python -m pip install -q torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -q -r real/requirements.txt
-      - name: Project scenes and score the crops
+      - name: Restore existing benchmark outputs for an audit, if still available
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51306910715
+          pattern: rgbd-*
+          merge-multiple: true
+          path: real/inference
+      - name: Restore the remaining benchmark split
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51307432056
+          name: rgbd-0
+          path: real/inference
+      - name: Set up numerical libraries
+        run: python -m pip install -q numpy==2.2.6 pillow==11.3.0 scipy==1.15.3
+      - name: Recompute missing measurements or perform a full manual run
         working-directory: real
         env:
           OPENBLAS_NUM_THREADS: '1'
           OMP_NUM_THREADS: '3'
-        run: python -u extract.py --shard ${{ matrix.shard }} --parts 6 --log-data
-      - name: Save frozen scene measurements
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rgbd-${{ matrix.shard }}
-          path: real/inference/*.json
-          retention-days: 14
+        run: |
+          if [ "$(find inference -name '*.json' 2>/dev/null | wc -l)" != 154 ]; then
+            python -m pip install -q torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install -q -r requirements.txt
+            python -u extract.py
+          fi
+      - name: Train 40 trajectories, audit the feedback, and check a query
+        working-directory: real
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python -u reproduce.py
+          python locate.py --frame livingroom_14 --query "帮我找台灯左侧的椅子。" > /dev/null
+          test -s grounded/prediction.json
