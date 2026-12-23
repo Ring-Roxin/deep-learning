@@ -95,6 +95,7 @@ def main():
     ap.add_argument('--out',type=Path,default=Path('inference'))
     ap.add_argument('--limit',type=int)
     ap.add_argument('--only',nargs='+')
+    ap.add_argument('--resume',action='store_true',help='Reuse matching local frame outputs for this configuration')
     ap.add_argument('--ply',action='store_true')
     args=ap.parse_args()
     args.out.mkdir(exist_ok=True,parents=True)
@@ -107,6 +108,14 @@ def main():
     text=models.encode_text(WORDS)
     for index,name in enumerate(keys,1):
         if not re.fullmatch('[A-Za-z0-9_-]+',name): raise ValueError(name)
+        dest=args.out/(name+'.json')
+        if args.resume and dest.is_file() and not args.ply:
+            try:
+                old=json.loads(dest.read_text(encoding='utf-8'))
+                if old['name']==name and old['model']==models.version and len(old['scene']['poses'])==6:
+                    continue
+            except (KeyError,ValueError):
+                pass
         rgb=frame(name,args.cache,'image')
         depth=frame(name,args.cache,'depth')
         pack,props,xyz=extract(models,rgb,depth,WORDS,text)
@@ -115,7 +124,9 @@ def main():
         masks=[pack_mask(p) for p in props]
         record=dict(name=name,model=models.version,scene=pack,targets=tasks,masks=masks)
         blob=json.dumps(record,ensure_ascii=False,separators=(',',':')).encode()
-        (args.out/(name+'.json')).write_bytes(blob)
+        tmp=dest.with_suffix('.tmp')
+        tmp.write_bytes(blob)
+        tmp.replace(dest)
         if args.ply:
             save_ply(args.out/(name+'.ply'),xyz,rgb)
         print('Processed',index,'of',len(keys),flush=True)

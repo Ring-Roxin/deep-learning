@@ -63,6 +63,14 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: '1'
         run: python -u visibility.py
+      - name: Build the offline visual replay and test it in Chromium
+        working-directory: real
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python gallery.py
+          python -m pip install -q playwright==1.52.0
+          python check_ui.py
       - name: Run fresh RGB-D inference on a held-out photo without annotations
         working-directory: real
         env:

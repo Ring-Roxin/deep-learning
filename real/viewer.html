@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从原视角到 R6 · RGB-D 视角选择实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#142f42;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:30px auto;padding:0 18px}header{background:#112e40;color:white;padding:27px 32px;border-radius:18px}
+small,.muted{color:#526778}header small{color:#84decf;letter-spacing:2px}h1{margin:8px 0;line-height:1.35;font-size:clamp(23px,3.6vw,36px)}p{margin:5px 0}
+h2{font-size:19px;margin:0 0 10px}section{border:1px solid #dae3e7;border-radius:15px;padding:20px;background:white;margin-top:16px}
+button,select{font:inherit;color:inherit;border:1px solid #d3dfe4;border-radius:8px;background:#f7fafb;padding:7px 11px;cursor:pointer;max-width:100%}
+button:hover{border-color:#08796b}button[aria-pressed=true]{border-color:#08796b;background:#08796b;color:white}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+.row h2{margin:0}.flex{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.flex button{flex:1;min-width:70px}
+.split{display:grid;grid-template-columns:1.38fr 1fr;gap:20px;align-items:center}.metric{background:#eef7f5;padding:14px 18px;border-radius:10px}
+strong{color:#00695b}.metric b{font-size:25px}.box{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#examples img{display:block;width:100%;border-radius:9px;margin:8px 0;background:#c9d8dc;aspect-ratio:4/3}
+#examples[hidden],#preview[hidden]{display:none}.legend{font-size:13px;color:#466175}
+.bar{height:10px;margin:5px 0 14px;border-radius:6px;background:#e8eef1}.bar div{background:#128677;border-radius:6px;height:100%}
+a{color:#075f8c}#rounds button span,#views button span{font-size:12px;display:block}
+#curve{width:100%;display:block}footer{font-size:13px;color:#5c7080;margin:20px 2px}
+@media(max-width:720px){main{margin:10px auto;padding:0 9px}header,section{padding:14px}.split,.box{grid-template-columns:1fr;gap:9px}.flex button{min-width:45px;padding:5px 4px}}
+@media print{body{background:white}main{margin:0 auto}section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body><main>
+<header><small>3D VISUAL GROUNDING　 /　 RGB-D　 •　 RSI</small>
+<h1>换个视角，能更准确地找到目标吗？</h1>
+<p>154 帧室内实拍　·　477 条模板查询　·　172 条留出测试　·　5 个随机种子</p></header>
+<section>
+<div class="row"><h2>01　每轮策略的测试表现</h2><span class="muted">点集 mIoU · 五种子平均</span></div>
+<div id="rounds" class="flex"></div>
+<div class="split"><svg viewBox="0 0 560 194" id="curve" role="img" aria-label="七个检查点的测试集平均点集 IoU"></svg>
+<div class="metric" id="audit" aria-live="polite"></div></div>
+<p class="muted">折线为训练后统一评估的测试结果。右侧为种子 11 的训练记录，只有验证集严格提高才保留新参数。</p></section>
+<section id="examples" hidden>
+<div class="row"><h2>02　同一目标的六个观察方向</h2><select id="case" aria-label="选择查询"></select></div>
+<div id="views" class="flex"></div>
+<p id="choice"></p>
+<div class="box"><div><div class="row"><b id="leftTitle"></b><label><input type="checkbox" id="overlay" checked> 叠加区域</label></div><img id="proj" alt="点云投影"></div>
+<div><b>回到原图核对定位</b><img id="ref" alt="原始彩色图和投影回原坐标的实例"></div></div>
+<div class="row"><span class="legend">🟠 预测区域　 🟢 标注区域　 灰色为缺失点</span><button id="reset">回到本轮模型选择</button></div>
+<p id="detail"></p>
+<p class="muted">点击上方 R0–R6 切换种子 11 的真实检查点。点击 V0–V5 可手动比较其他视角，数字是网络分数。案例为事后选取，包含退化样本。</p>
+</section>
+<section id="preview"><h2>02　实拍案例与可复现回放</h2>
+<p>可先查看 TUM 原始照片中的 <a href="https://github.com/tum-vision/rgbd_scribble_benchmark/blob/466a42d4ec2df23cd9e4feb2824fa31e1eec6a7f/LabeledImages/livingroom_14_image.png">客厅</a> 和 <a href="https://github.com/tum-vision/rgbd_scribble_benchmark/blob/466a42d4ec2df23cd9e4feb2824fa31e1eec6a7f/LabeledImages/kitchen_17_image.png">厨房</a>。运行 real/run.cmd 后打开生成的 replay.html，可逐轮切换实拍点云、预测掩码与标注。</p></section>
+<section><div class="row"><h2>03　把“看清”的门槛提高，结论会变吗？</h2><div class="flex" id="thresholds"></div></div>
+<div class="split"><div id="bars"></div><div class="metric" id="gap"></div></div>
+<p class="muted">联合成功需要定位点集 IoU ≥ 0.25，且投影后保留的标注目标点达到指定比例。分母为原始帧中有深度的可见目标点，物体背面没有计入。</p></section>
+<footer>TUM RGB-D Scribble Benchmark　/　从一帧实拍点云重投影，六个视角共享同一批三维点。<br>
+<a href="https://github.com/Ring-Roxin/deep-learning/tree/rgbd-grounding/real">实验代码与方法说明</a></footer></main>
+<script type="application/json" id="records">__DATA__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id),data=el("records").textContent.trim();
+const D=data.startsWith("{")?JSON.parse(data):{"stats":{"original":{"miou":23.69,"acc25":31.98,"acc50":24.42,"box25":31.98},"random":{"miou":21.2,"acc25":28.14,"acc50":21.63,"box25":28.14},"geometry":{"miou":23.69,"acc25":31.98,"acc50":24.42,"box25":31.98},"oracle":{"miou":35.94,"acc25":48.26,"acc50":38.37,"box25":46.51},"loop":{"miou":28.17,"acc25":38.49,"acc50":29.88,"box25":38.37},"fixed":{"miou":27.7,"acc25":38.02,"acc50":29.3,"box25":37.79},"noise":{"miou":26.67,"acc25":36.16,"acc50":27.56,"box25":36.16},"ungated":{"miou":28.21,"acc25":38.6,"acc50":29.88,"box25":38.37},"R0":{"miou":23.69,"acc25":31.98,"acc50":24.42,"box25":31.98},"R1":{"miou":26.05,"acc25":35.47,"acc50":27.33,"box25":35.58},"R2":{"miou":26.01,"acc25":35.47,"acc50":27.21,"box25":35.7},"R3":{"miou":27.22,"acc25":37.21,"acc50":28.72,"box25":37.21},"R4":{"miou":27.91,"acc25":38.26,"acc50":29.53,"box25":38.02},"R5":{"miou":28,"acc25":38.37,"acc50":29.65,"box25":38.14},"R6":{"miou":28.17,"acc25":38.49,"acc50":29.88,"box25":38.37},"max_clip":{"miou":23.58,"acc25":31.98,"acc50":23.84,"box25":31.98},"vote":{"miou":23.92,"acc25":32.56,"acc50":24.42,"box25":31.98}},"rates":{"original":{"mean_retention":100,"retained_60":100,"joint_60":31.977,"retained_80":100,"joint_80":31.977},"loop":{"mean_retention":94.586,"retained_60":95.814,"joint_60":35.93,"retained_80":89.535,"joint_80":32.326},"fixed":{"mean_retention":95.236,"retained_60":96.163,"joint_60":35.465,"retained_80":90.581,"joint_80":31.977},"noise":{"mean_retention":77.873,"retained_60":81.047,"joint_60":30.814,"retained_80":59.767,"joint_80":23.14},"vote":{"mean_retention":90.746,"retained_60":93.023,"joint_60":31.977,"retained_80":80.233,"joint_80":28.488},"ungated":{"mean_retention":94.455,"retained_60":95.814,"joint_60":36.047,"retained_80":89.186,"joint_80":32.558},"max_clip":{"mean_retention":75.892,"retained_60":77.326,"joint_60":29.651,"retained_80":60.465,"joint_80":24.419},"random":{"mean_retention":72.106,"retained_60":76.163,"joint_60":24.419,"retained_80":49.302,"joint_80":15.93}},"log":[{"round":1,"pairs":77,"first_better":49,"probe_better":28,"changed":0,"val_before":0.2380536219512195,"val_candidate":0.3359665487804878,"val_kept":0.3359665487804878,"loss_before":0.6878926217734886,"loss_after":0.6423766183042198,"accepted":true,"update_norm":0.23951433386591356},{"round":2,"pairs":92,"first_better":68,"probe_better":24,"changed":20,"val_before":0.3359665487804878,"val_candidate":0.3359665487804878,"val_kept":0.3359665487804878,"loss_before":0.6267800800402166,"loss_after":0.5691330734445404,"accepted":false,"update_norm":0.26992675347882544},{"round":3,"pairs":87,"first_better":65,"probe_better":22,"changed":20,"val_before":0.3359665487804878,"val_candidate":0.3359665487804878,"val_kept":0.3359665487804878,"loss_before":0.6240835127865534,"loss_after":0.5567379780940321,"accepted":false,"update_norm":0.29172218569380837},{"round":4,"pairs":86,"first_better":60,"probe_better":26,"changed":20,"val_before":0.3359665487804878,"val_candidate":0.3359665487804878,"val_kept":0.3359665487804878,"loss_before":0.6409670507033834,"loss_after":0.6034176258739357,"accepted":false,"update_norm":0.21757742632677238},{"round":5,"pairs":87,"first_better":61,"probe_better":26,"changed":20,"val_before":0.3359665487804878,"val_candidate":0.3359665487804878,"val_kept":0.3359665487804878,"loss_before":0.6338320763499319,"loss_after":0.586568189100846,"accepted":false,"update_norm":0.24432972547749784},{"round":6,"pairs":87,"first_better":56,"probe_better":31,"changed":20,"val_before":0.3359665487804878,"val_candidate":0.34309003658536585,"val_kept":0.34309003658536585,"loss_before":0.6456537740127887,"loss_after":0.600674923031536,"accepted":true,"update_norm":0.2376666536360147}],"cases":[]};
+let round=6,cut=60,scene=0,preview=null;
+const pct=x=>x.toFixed(2)+"%",signed=x=>(x>=0?"+":"")+x.toFixed(2);
+function button(parent,html,on,call){
+ let b=document.createElement("button");b.innerHTML=html;b.setAttribute("aria-pressed",String(on));b.onclick=call;el(parent).appendChild(b)
+}
+function timeline(){
+ const values=Array.from({length:7},(_,i)=>D.stats["R"+i].miou);
+ el("rounds").replaceChildren();
+ values.forEach((v,i)=>button("rounds","R"+i+"<span>"+pct(v)+"</span>",i===round,()=>{round=i;preview=null;timeline();render()}));
+ const lo=Math.min(22,Math.floor(Math.min(...values)-1)),hi=Math.max(30,Math.ceil(Math.max(...values)+1)),
+ xx=i=>50+i*80,yy=v=>160-(v-lo)*138/(hi-lo);
+ let c="";
+ for(let v=lo;v<=hi;v+=2)c+='<path stroke="#dfebef" d="M35 '+yy(v)+'H548"/><text x="2" y="'+(yy(v)+4)+'" fill="#5d7685" font-size="12">'+v+'%</text>';
+ c+='<polyline points="'+values.map((v,i)=>xx(i)+','+yy(v)).join(' ')+'" fill="none" stroke="#08796b" stroke-width="3"/>';
+ values.forEach((v,i)=>c+='<circle cx="'+xx(i)+'" cy="'+yy(v)+'" r="'+(round===i?8:4)+'" fill="'+(round===i?'#ec8d25':'#08796b')+'"/><text text-anchor="middle" x="'+xx(i)+'" y="183" fill="#294251" font-size="13">R'+i+'</text>');
+ el("curve").innerHTML=c;
+ const l=D.log[round-1];
+ el("audit").innerHTML=!l?"<b>R0　原始视角</b><p>输出层初始为零，V0 有 0.04 的初始加分。尚未生成反馈对。</p>":
+ "<b>R"+round+"　"+(l.accepted?"接受更新":"回退")+"</b><p>有效偏好对 "+l.pairs+" / 223　·　参数变化量 "+l.update_norm.toFixed(3)+"</p><p>训练损失 "+l.loss_before.toFixed(4)+" → "+l.loss_after.toFixed(4)+"</p><p>验证 mIoU "+pct(l.val_before*100)+" → "+pct(l.val_candidate*100)+"</p>";
+}
+function render(){
+ if(!D.cases.length)return;
+ const c=D.cases[scene],pick=c.chosen[round],v=preview??pick,t=c.views[v];
+ el("views").replaceChildren();
+ c.views.forEach((_,i)=>button("views","V"+i+(i===pick?" ✓":"")+"<span>"+c.scores[round][i].toFixed(3)+"</span>",i===v,()=>{preview=i;render()}));
+ el("choice").textContent=c.name+"　/　R"+round+" 选择 V"+pick+"　·　"+(preview===null?"正在查看模型结果":"手动查看 V"+v);
+ el("proj").src=el("overlay").checked?t.proj:t.raw;el("ref").src=t.ref;
+ el("leftTitle").textContent="V"+v+"　"+["原视角","左移","右移","上移","左侧近景","右侧近景"][v];
+ el("detail").textContent="点集 IoU "+pct(t.iou*100)+"　 /　目标点保留 "+pct(t.ret*100)+"　 /　"+(t.inst<0?"无有效候选":"候选 #"+t.inst)+"　 /　相机中心（米） "+t.center.map(x=>x.toFixed(2)).join(", ");
+}
+function sensitivity(){
+ el("thresholds").replaceChildren();
+ for(let n of [60,80])button("thresholds",n+"%",n===cut,()=>{cut=n;sensitivity()});
+ let rows=[["original","原视角"],["fixed","固定采样训练"],["loop","闭环训练"]],metric=k=>D.rates[k]["joint_"+cut];
+ el("bars").innerHTML=rows.map(([key,n])=>'<div class="row"><span>'+n+'</span><b>'+pct(metric(key))+'</b></div><div class="bar"><div style="width:'+metric(key)+'%"></div></div>').join('');
+ el("gap").innerHTML="<b>"+signed(metric("loop")-metric("original"))+" 个百分点</b><p>闭环相对原视角的联合成功率变化</p><p>相对固定采样训练 "+signed(metric("loop")-metric("fixed"))+" 个百分点。</p>";
+}
+if(D.cases.length){
+ el("examples").hidden=false;el("preview").hidden=true;
+ D.cases.forEach((c,i)=>el("case").add(new Option(c.text,i)));
+ el("case").onchange=e=>{scene=+e.target.value;preview=null;render()};
+ el("overlay").onchange=render;el("reset").onclick=()=>{preview=null;render()};
+}
+timeline();render();sensitivity();
+</script></body></html>

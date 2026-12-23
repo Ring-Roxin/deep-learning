@@ -3,7 +3,7 @@ import json,os
 from pathlib import Path
 import numpy as np
 from experiment import cache,run,write,read_records,SEEDS
-from policy import init,loss_grad,features,choose,select_object
+from policy import init,loss_grad,features,choose,select_object,update
 from language import parse
 
 def unpack():
@@ -50,6 +50,17 @@ def audit(records,result,q,h):
             assert np.array_equal(fb[:,2],gt[train,v])
             assert np.array_equal(fb[:,3],gt[train,u])
             assert (fb[:,4]>=0).sum()==l['pairs']
+            valid_pairs=np.flatnonzero(abs(fb[:,2]-fb[:,3])>1e-6)
+            assert np.array_equal(np.flatnonzero(fb[:,4]>=0),valid_pairs)
+            win=fb[valid_pairs,4].astype(int)
+            lose=(v+u)[valid_pairs]-win
+            if mode!='noise':
+                assert np.all(gt[train[valid_pairs],win]>gt[train[valid_pairs],lose])
+            child,before,after=update(x[train[valid_pairs],win],x[train[valid_pairs],lose],w,lr=result['lr'])
+            assert np.isclose(before,l['loss_before']) and np.isclose(after,l['loss_after'])
+            assert np.isclose(gt[valid,choose(x[valid],child)].mean(),l['val_candidate'])
+            if l['accepted']:
+                assert all(np.allclose(u1,u2) for u1,u2 in zip(z,child))
             if mode!='ungated':
                 assert l['accepted']==(l['val_candidate']>l['val_before']+1e-10)
             if not l['accepted']: assert book['weights'][i+1]==book['weights'][i]

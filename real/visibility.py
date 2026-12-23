@@ -55,6 +55,8 @@ def main():
         for p in (60,80):
             stats['retained_'+str(p)]=float((vis>=p/100).mean()*100)
             stats['joint_'+str(p)]=float(((vis>=p/100)&(iou>=.25)).mean()*100)
+        if key in ('loop','original','fixed'):
+            print('JOINT-BY-SEED',key,*(np.round(100*((vis>=p)&(iou>=.25)).mean(1),3) for p in (.6,.8)))
         table[key]=stats
         print('VIS',key,*(round(x,3) for x in stats.values()))
     Path('results/visibility.json').write_text(json.dumps(dict(rates=table,per_view=cover.tolist()),indent=2))
