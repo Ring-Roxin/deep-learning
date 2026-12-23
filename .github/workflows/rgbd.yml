@@ -62,7 +62,9 @@ jobs:
         working-directory: real
         env:
           OPENBLAS_NUM_THREADS: '1'
-        run: python -u visibility.py
+        run: |
+          python -u visibility.py
+          python audit.py
       - name: Build the offline visual replay and test it in Chromium
         working-directory: real
         env:

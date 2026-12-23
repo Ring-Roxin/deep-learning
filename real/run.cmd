@@ -13,6 +13,7 @@ set "PY=.venv\Scripts\python.exe"
 "%PY%" -u extract.py --resume || goto failed
 "%PY%" -u reproduce.py || goto failed
 "%PY%" -u visibility.py || goto failed
+"%PY%" -u audit.py || goto failed
 "%PY%" -u gallery.py || goto failed
 start "" "replay.html"
 echo PASS. Predictions and training traces are in the results directory.
