@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda error:errors.append(str(error)))
     for filename in ['viewer.html','replay.html']:
         page.goto(Path(filename).resolve().as_uri())
-        assert page.locator('#rounds button').count()==7
+        assert page.locator('#rounds button').count()==11
         page.locator('#rounds button').nth(2).click()
         assert 'R2' in page.locator('#audit').inner_text()
         page.locator('#thresholds button').nth(1).click()

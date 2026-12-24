@@ -7,7 +7,7 @@ from policy import features, select_object, init, forward, choose, update
 
 SEEDS=(11,22,33,44,55)
 MODES=('loop','fixed','noise','ungated')
-NROUND=6
+NROUND=10
 
 def read_records(p):
     p=Path(p)
@@ -111,7 +111,7 @@ def run(records,seeds=SEEDS,lr=.25,kind="fusion"):
         assert all((s[test]>=0).all() for s in selections.values())
         selections={k:v[test] for k,v in selections.items()}
         vals={k:gt[test,v] for k,v in selections.items()}
-        assert np.array_equal(selections['loop'],selections['R6'])
+        assert np.array_equal(selections['loop'],selections['R'+str(NROUND)])
         all_runs[str(seed)]={k:describe(vals[k],boxes[test,v]) for k,v in selections.items()}
         detail[str(seed)]={k:v.tolist() for k,v in selections.items()}
     summary={}

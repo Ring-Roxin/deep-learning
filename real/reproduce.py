@@ -115,5 +115,5 @@ def main():
     ab=run(records,kind='geometry')
     write('geom',ab)
     audit(records,*ab)
-    print('TESTS PASSED. 40 training runs, 6 rounds each.')
+    print('TESTS PASSED. 40 training runs, 10 rounds each.')
 if __name__=='__main__': main()

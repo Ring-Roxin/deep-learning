@@ -15,6 +15,8 @@ set "PY=.venv\Scripts\python.exe"
 "%PY%" -u visibility.py || goto failed
 "%PY%" -u audit.py || goto failed
 "%PY%" -u control.py || goto failed
+"%PY%" -u verify10.py || goto failed
+"%PY%" -u robustness.py || goto failed
 "%PY%" -u gallery.py || goto failed
 start "" "replay.html"
 echo PASS. Predictions and training traces are in the results directory.
@@ -24,3 +26,5 @@ exit /b 0
 echo Run failed. Check the error above. Python 3.12 and network access are required.
 pause
 exit /b 1
+
+

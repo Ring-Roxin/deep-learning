@@ -1,41 +1,32 @@
-# 在真实 RGB-D 点云上学习语言条件视角选择
+# 从偏好反馈中学习三维定位视角 · 十轮实验
 
-本目录是 `rgbd-grounding` 分支的实拍实验。仓库根目录和 `main` 保留早期仿真版本。课程报告请引用 [实拍实验目录](https://github.com/Ring-Roxin/deep-learning/tree/rgbd-grounding/real)。
+本目录是《深度学习》课程的实拍 RGB-D 实验。请使用 `rgbd-10` 分支的 `real/`。旧版六轮实验保留在 `rgbd-grounding`，根目录早期仿真与本实验分开。
 
-![实测曲线](curve.svg)
+**先看第 9 轮。** 下载本分支后双击 `real/viewer.html` 可以离线查看 R0 至 R10 的五种子平均测试结果和种子 11 的训练记录。完整运行后，打开 `replay.html`，选择“请找到最右边的玻璃杯”，对比 R8 和 R9。验证集均值提高，但厨房里这一条测试查询的 IoU 从 0.9275 降至 0。用 `results/switches.csv` 核查同一条指令在验证帧上的相反变化。示例在实验结束后挑选，整组数据没有筛选。
 
-## 先看结果
+## 从公开数据训练和核验
 
-下载本分支后双击 `real/viewer.html`，离线切换训练轮次和可见性阈值。它只含汇总值。重新运行后打开 `real/replay.html`，可以比较六个案例的各轮选择、六个候选视角、点云投影、标注和预测。
-
-- [一次完整的核验记录](https://github.com/Ring-Roxin/deep-learning/actions/runs/51378773566) 使用先前的 154 份模型输出重训，独立计算 172 × 6 个点集 IoU，并重新推理一张未参与训练的 RGB-D 帧。运行日志记录聚合结果。先前六个分片中有一个遇到接口限流，补跑后检查了全量文件名。
-- 从原始帧复跑需要连接 GitHub、PyTorch 和 Hugging Face 下载基准与模型。Python 3.12、CPU 即可。Windows 安装带 py 启动器的 Python 3.12，双击 `real/run.cmd`。首次运行耗时主要在权重下载和视觉推理。运行脚本会复用现存同名帧，请在新目录执行干净重跑。
-
-## 从原始输入运行
+Windows 的完整流程可在安装 64 位 Python 3.12 后双击 `run.cmd`。首次需联网下载 TUM 数据、Mask R-CNN 和 CLIP 权重。测试以 CPU 为主。不同设备可能改变临界检测框及近似并列的排序，请记录依赖版本。下列命令适用于新环境。
 
 ```bash
-git clone --branch rgbd-grounding --single-branch https://github.com/Ring-Roxin/deep-learning.git
+git clone --branch rgbd-10 --single-branch https://github.com/Ring-Roxin/deep-learning.git
 cd deep-learning/real
 python -m venv .venv
-# Linux / macOS 用 source .venv/bin/activate
 # Windows PowerShell 用 .\.venv\Scripts\Activate.ps1
+# Linux/macOS 用 source .venv/bin/activate
 python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 python extract.py
 python reproduce.py
 python visibility.py
 python audit.py
+python control.py
+python verify10.py
+python robustness.py
 python gallery.py
 ```
 
-macOS 安装 torch 时可直接用默认 PyPI 索引。已测试的完整视觉路径使用 Ubuntu CPU。中断恢复用 `python extract.py --resume`。在修改检测参数、词典或标定后请移除该选项完整重算。每条记录包含六个相机、几何量、冻结的 CLIP 分数和可供独立检验的标签。名称清单和模型版本须匹配，任何缺帧均会终止。不同硬件的浮点差异可改变接近并列的检测框与排名。固定缓存后比较迭代轨迹最直接。
-
-已有本地 frozen.json.gz 时只需 NumPy，就能单独重训全部五个种子及对照。
-
-```bash
-python experiment.py --input frozen.json.gz --out rerun
-python experiment.py --input frozen.json.gz --out rerun_geom --kind geometry
-```
+中断续传用 `python extract.py --resume`。变更检测参数、标定或词典后请在新目录中完整提取。公开仓库不附逐帧缓存或原始照片。配套私有复现包另有冻结特征，解压后安装 NumPy 并运行 `python offline.py`，即可从头初始化排序器、重训主实验与对照。离线入口读取的目标点保留率仅用于训练后核对，不需要下载模型。原图推理与离线重训的边界见说明文件。
 
 ## 从一句话定位
 
@@ -58,7 +49,7 @@ python locate.py --rgb data/livingroom_14_image.png --depth data/livingroom_14_d
 |偏好|`feedback` 每行存首选、备选、两者奖励和胜者。绝对差不超过 1e-6 时胜者记为 -1。|
 |更新|`policy.loss_grad / update` 实现成对逻辑损失，学习率 0.25，每轮全批量更新五步。|
 |验证|`fit_loop` 只在验证均值严格提高时接受候选，未通过则回退。测试集不参与筛选。|
-|下一轮|`results/training.json.gz` 存七个保留状态、逐轮反馈及更新日志。`reproduce.py` 重放奖励、梯度更新、验证决策和测试视角。|
+|下一轮|`results/training.json.gz` 存十一个保留状态、逐轮反馈及更新日志。`reproduce.py` 重放奖励、梯度更新、验证决策和测试视角。|
 
 ## 复核与解释
 
@@ -71,19 +62,19 @@ python locate.py --rgb data/livingroom_14_image.png --depth data/livingroom_14_d
 |纯几何网络|23.69|31.98|24.42|
 |六视角最高 CLIP|23.58|31.98|23.84|
 |六视角多数表决|23.92|32.56|24.42|
-|固定采样训练|27.70|38.02|29.30|
-|随机偏好加验证|26.67|36.16|27.56|
-|取消验证回退|28.21|38.60|29.88|
-|完整闭环|28.17|38.49|29.88|
-|用标注挑最优视角，仅供诊断|35.94|48.26|38.37|
+|固定采样训练|27.78|38.02|29.42|
+|随机偏好加验证|27.65|37.33|28.72|
+|取消验证回退|28.10|38.49|29.77|
+|完整闭环|27.92|38.26|29.53|
+|按标注择优，仅供诊断|35.94|48.26|38.37|
 
-固定采样组每轮从原视角和新随机备选收集反馈，网络仍然训练。完整闭环根据上轮权重改变首选。相同反馈次数下二者仅差 0.47 个百分点。单视角与闭环的差距还包含多视角推理成本。精确定位和保留原始目标表面是两个要求。以点集 IoU ≥ 0.25 且原始目标有效点保留率达标定义联合成功，门槛从 60% 提到 80% 时，闭环从 35.93% 降到 32.33%，原视角均为 31.98%。同帧配对重采样区间由 `audit.py` 输出。
+### 复核十轮记录
 
-- 在 `results/rounds.csv` 中筛选 `11-0-loop`，第 2 轮训练损失下降但验证持平，权重回退。五个种子一共接受 18 次更新。
-- `results/predictions.csv` 记录每轮、每个种子和各对照的选择与得分。`metrics.json` 给出汇总。`geom/` 是几何消融。阈值只在测试后改变，训练奖励固定。
-- 六幅视图来自单次深度测量，无法补出背面和被彻底挡住的东西。60 条测试查询连最优候选也达不到 0.25，另有 29 条虽有合格实例，六视角都未选对。改进候选召回与语言匹配是更直接的下一步。
-- 所有成功和失败示例均来自真实运行，案例为事后选取。图像和逐帧缓存按需在本地生成，请遵循上游数据及权重使用条件。
+- `results/rounds.csv` 含每轮偏好数、验证前后得分、损失、是否保留和候选更新范数。回退时范数可以非零，实际保留权重与上一轮相同。每组每种子每轮 223 次配对，最多查 446 条训练奖励。融合组先计算六视角视觉信息。仅固定反馈预算没有消除额外视觉成本。
+- `results/training.json.gz` 保存全部反馈和保留权重。种子 11 的 `11-0-loop` 在第 1、6、9 轮接受更新，其余回退。五个种子合计 20/50 次通过验证。十轮共 4,270 个有效偏好。种子 11 的训练索引 88 从 (V0,V5) 变成 (V5,V2)。
+- `results/timeline.csv` 记录每轮汇总。`results/switches.csv` 列出保留模型相对上轮的选角变化，含验证与测试，均在训练结束后计算。`results/audit10.json` 复核两种可见性门槛、种子 11 的更新，以及按 45 个有查询的测试帧整组重采样 10,000 次的配对区间。测试集只用于报告，本文已看过第 6 轮结果，延长训练是后续分析。
+- 第 10 轮融合排序比原视角高 4.23 个百分点，比固定采样仅高 0.14 个百分点，后者的 95% 区间为 [−0.09, 0.42]。第 6 轮均值为 28.17%，第 10 轮降至 27.92%。定位 IoU ≥ 0.25 且保留目标点 60% / 80% 时，闭环通过率为 35.81% / 32.21%，原视角均为 31.98%。阈值不影响训练。
+- `control.py` 保留平局筛选，交叉检验真实或随机偏好与是否回退。四格的结果保存在 `results/signal.json`。`robustness.py` 另用种子 101 至 150 对比递归与固定采样，结果保存在 `results/extra_seeds.json`。这项追加检验复用了原有帧，不能当作新数据集上的独立验证。
+- 所有测试帧都来自单帧实拍深度图，投影不能补回背面。60 条测试查询没有合格候选，另有 29 条在全部视角中均未选中合格候选。应先区分候选缺失、匹配失败与排序失败。
 
-## 追加对照
-
-在主实验后，运行 `python control.py` 交叉检验偏好方向与验证回退。脚本先验证三组已有方法的全部测试选择与主实验一致，再补充随机偏好且无回退的一组。保留真实偏好时，启用与关闭回退的 mIoU 分别为 28.17% 和 28.21%。随机偏好时分别为 26.67% 和 22.89%。所有组仍然用真实 IoU 筛掉平局，不能把任一组称为完全无标注。该探索性分析使用同一测试划分。
+本项目使用 AI 辅助检索、实现、复跑、统计与写作。实拍数据取自 TUM RGB-D Scribble Benchmark，请遵守上游数据与权重条款。

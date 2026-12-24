@@ -63,6 +63,6 @@ def build():
     payload=dict(cases=cases,log=log['log'],stats=stats['summary'],rates=vis['rates'])
     html=Path('viewer.html').read_text(encoding='utf-8')
     Path('replay.html').write_text(html.replace('__DATA__',json.dumps(payload,ensure_ascii=False)),encoding='utf-8')
-    print('PASS replay of',len(cases),'test queries with scores from all seven checkpoints and six views')
+    print('PASS replay of',len(cases),'test queries with scores from all eleven checkpoints and six views')
 
 if __name__=='__main__':build()

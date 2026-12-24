@@ -23,7 +23,7 @@ def main():
               '95% paired frame interval',np.percentile(sample,[2.5,97.5]).round(3))
     for mode in ('loop','fixed'):
         print(mode,'round, pairs, alternative wins, updates accepted, first view not V0')
-        for rd in range(6):
+        for rd in range(len(h['11-0-loop']['log'])):
             lines=[h[f'{s}-0-{mode}']['log'][rd] for s in q['decisions']]
             print(rd+1, *[sum(r[k] for r in lines) for k in ('pairs','probe_better','accepted','changed')])
     print('No proposal reaches .25:',sum(t['best_proposal']<.25 for t in q['info']))
