@@ -2,6 +2,8 @@
 
 见 [real 目录的技术说明、安装与复现步骤](real/README.md)。下载本分支后用浏览器打开 `real/viewer.html`。根目录的早期合成实验仅供历史对照。
 
+本分支包含[论文补充实验和逐图核验步骤](real/README.md#补充实验与论文核验)。运行 `real/run.cmd` 会在十轮主实验后重训三组帧划分，输出可见性曲线和逐查询预测。
+
 ---
 
 # deep-learning

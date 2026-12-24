@@ -23,10 +23,32 @@ python audit.py
 python control.py
 python verify10.py
 python robustness.py
+python extend.py
 python gallery.py
 ```
 
 中断续传用 `python extract.py --resume`。变更检测参数、标定或词典后请在新目录中完整提取。公开仓库不附逐帧缓存或原始照片。配套私有复现包另有冻结特征，解压后安装 NumPy 并运行 `python offline.py`，即可从头初始化排序器、重训主实验与对照。离线入口读取的目标点保留率仅用于训练后核对，不需要下载模型。原图推理与离线重训的边界见说明文件。
+
+## 补充实验与论文核验
+
+`extend.py` 在上述主实验后运行。Windows 的 `run.cmd` 已经包含这一步。若已有本分支原十轮版本生成的 `real/frozen.json.gz` 和完整的 `real/results/`，不必重新提取图像。在仓库根目录使用已安装 NumPy 的环境运行以下命令，重做补充实验并核对论文。
+
+```bash
+python verify_all.py --from-results
+```
+
+若使用 `real/run.cmd` 建立的 Windows 环境，请在仓库根目录执行 `.\real\.venv\Scripts\python.exe verify_all.py --from-results`。若在 `real/` 下手动跑完上面的主实验，也可以直接执行 `python ../verify_all.py --from-results`。复验会重写补充实验的输出文件，不会调整主实验权重。
+
+**离线复验。** 配套的离线复现包另附 `real/frozen.json.gz`、`real/reference_metrics.json` 和 `real/reference_visibility.json`。这三项数据不随 GitHub 源码发布。安装 Python 3.12 和 NumPy 2.3.5，使用包含这三项文件的目录结构，在根目录执行 `python verify_all.py`。这会从初始权重训练排序器，再做补充实验和核验，不会重跑视觉提取。两个核验脚本按论文使用的观测检查具体数值，请勿加 `-O`。若从原图重新提取后核验失败，请先比较帧、检测候选、依赖版本和模型权重。保留实际运行结果用于排查。
+
+|论文中的问题|运行后可查看的文件，均位于 `real/results/`|
+|---|---|
+|上一轮的选择会改变下一轮反馈吗？|图 8 可用 `training.json.gz` 中 `11-0-loop` 的 `feedback[0][88]` 与 `feedback[1][88]` 核查。严格核验后 `figure_data.json` 汇总图 1、8 至 11、15 的记录。|
+|递归采样能否稳定超过固定采样？|图 12 的 `rotations.csv` 列出 3 组划分 × 5 个种子，`rotations_by_round.csv` 记录 R0 至 R10 的两组轨迹。每条查询在每个种子下只做一次留出测试。|
+|“看清”的门槛会改变结论吗？|图 13 的 `threshold_curve.csv` 在相同预测上计算 0% 至 100% 共 101 个门槛。定位 IoU 至少为 0.25 且保留率达标才计联合成功。|
+|选角前加限制有什么代价？|表 XII 的 `posthoc_predictions.csv` 按方法、种子和查询保存 6,020 条记录。`supplement.json` 给出反馈覆盖、区间及案例。推理只使用预测候选的保留率，标注保留率仅用于事后评价。|
+
+在论文使用的观测上，递归组有 4,270 对有效偏好，固定组有 4,133 对，去重后两组均覆盖 135 条训练查询。三个划分按查询数合并，递归与固定组的平均点集 IoU 分别为 27.49% 和 27.60%。主划分中，把判分门槛从 60% 提到 80%，递归组相对原视角的联合成功率增益从 3.84 缩至 0.23 个百分点。若在推理时另加 80% 的预测保留率限制，递归组严格联合成功率提高 1.63 个百分点，点集 mIoU 降低 2.88 个百分点。轮换划分和推理限制均为追加分析，训练集之间存在重叠。
 
 ## 从一句话定位
 
