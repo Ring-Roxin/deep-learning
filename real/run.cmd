@@ -18,6 +18,10 @@ set "PY=.venv\Scripts\python.exe"
 "%PY%" -u verify10.py || goto failed
 "%PY%" -u robustness.py || goto failed
 "%PY%" -u extend.py || goto failed
+"%PY%" -u study.py || goto failed
+"%PY%" -u display_test.py || goto failed
+"%PY%" -u audit_study.py || goto failed
+"%PY%" -u explore.py || goto failed
 "%PY%" -u gallery.py || goto failed
 start "" "replay.html"
 echo PASS. Predictions and training traces are in the results directory.

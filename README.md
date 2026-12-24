@@ -4,6 +4,8 @@
 
 本分支包含[论文补充实验和逐图核验步骤](real/README.md#补充实验与论文核验)。运行 `real/run.cmd` 会在十轮主实验后重训三组帧划分，输出可见性曲线和逐查询预测。
 
+最新的[记忆消融与分叉实验](real/README.md#记忆消融与可交互回放)在同一第 5 轮权重上比较保留、清空和禁用记忆。打开运行产生的 `real/results/study/trace.html` 可逐条检查。
+
 ---
 
 # deep-learning
