@@ -6,6 +6,7 @@ one score per proposed checkpoint. The outer evaluator alone scores test data.
 """
 from pathlib import Path
 import csv
+import gzip
 import json
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -134,6 +135,7 @@ def train(x, ids, reward, xv, judge, seed, mode, start=None, details=False):
 
 def evaluate(metadata, x, ids, y):
     rounds, tests, aggregate, splits_log, trace = [], [], {}, [], {}
+    heldout = []
     for group, tr, va, te, seeds in splits(metadata):
         sets = [set(metadata[i]["frame"] for i in subset) for subset in (tr, va, te)]
         assert not (sets[0] & sets[1] or sets[1] & sets[2] or sets[0] & sets[2])
@@ -177,8 +179,14 @@ def evaluate(metadata, x, ids, y):
                 tests.append(dict(group=group, seed=seed, mode=mode, n=len(te),
                                   miou=100*score.mean(), hits=int((score >= .25).sum()),
                                   acc25=100*(score >= .25).mean()))
+                heldout.extend((group,seed,mode,int(j),metadata[j]["frame"],metadata[j]["qid"],
+                                int(k),int(ids[j,k]),float(r)) for j,k,r in zip(te,view,score))
                 if details:
                     trace[mode]["test_views"] = view.tolist()
+    with gzip.open(OUT/"heldout.csv.gz", "wt", encoding="utf8", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["group","seed","mode","row","frame","qid","view","prediction","point_iou"])
+        w.writerows(heldout)
     write_csv("iterations.csv", rounds)
     write_csv("tests.csv", tests)
     write_csv("splits.csv", splits_log)
@@ -238,6 +246,21 @@ def main():
     assert x.shape == (477,6,20)
     data, records = evaluate(m,x,ids,y)
     report = summarize(data,records,m,y)
+    # Apply hit thresholds to exactly the same predictions and bootstrap draws.
+    # Neither phase calls the trainer or selects models again.
+    for cutoff in (.25,.50):
+        binary={k:dict(te=v["te"], predictions={
+            mode: np.asarray(scores)>=cutoff for mode,scores in v["predictions"].items()
+        }) for k,v in data.items()}
+        temp=summarize(binary,records,m,y>=cutoff)
+        rates={mode:v["miou"] for mode,v in temp["summary"].items()}
+        hits={mode:np.concatenate([binary[k]["predictions"][mode] for k in "ABC"],axis=1)
+              for mode in MODES+BRANCHES}
+        for label, gap in temp["paired"].items():
+            u,v=label.split("-")
+            gap["rescued"]=int((hits[u]&~hits[v]).sum())
+            gap["lost"]=int((~hits[u]&hits[v]).sum())
+        report["acc%d"%round(cutoff*100)]=dict(rates=rates,paired=temp["paired"])
     write_json("report.json",report)
     print("Completed",len(records),"training rounds across models and branches.")
     for key,item in report["paired"].items():

@@ -4,6 +4,7 @@ backpropagation path. Deliberately corrupts two in-memory copies to test rejecti
 """
 from pathlib import Path
 import csv
+import gzip
 import json
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -141,6 +142,23 @@ def main():
         assert sum(int(r["reward_reads"]) for r in rr)==s["reads"]
         assert s["reads"]==(182250 if mode in ("reset","disable") else 364500)
         assert sum(int(r["useful"]) for r in rr)==s["useful"]
+    with gzip.open(OUT/"heldout.csv.gz","rt",encoding="utf8",newline="") as f:
+        point = {}
+        for row in csv.DictReader(f):
+            if row["group"] not in ("A","B","C"):
+                continue
+            key = (int(row["seed"]),int(row["row"]))
+            method = point.setdefault(row["mode"],{})
+            assert key not in method
+            view, idx=int(row["view"]),key[1]
+            assert int(row["prediction"])==inputs[2][idx,view]
+            assert float(row["point_iou"])==inputs[3][idx,view]
+            method[key]=float(row["point_iou"])
+    for mode, values in point.items():
+        assert len(values)==477*25
+        for cutoff in (25,50):
+            rate=100*sum(v>=cutoff/100 for v in values.values())/len(values)
+            assert abs(report["acc%d"%cutoff]["rates"][mode]-rate)<1e-9
     display=json.loads((OUT/"display.json").read_text(encoding="utf8"))
     with (OUT/"display.csv").open(encoding="utf-8-sig",newline="") as f:
         rows=list(csv.DictReader(f))

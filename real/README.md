@@ -63,6 +63,7 @@ python verify_all.py --from-results
 |文件，均在 `results/study/` 中|用途|
 |---|---|
 |`report.json`、`tests.csv`、`splits.csv`|比较各策略在不同种子、帧划分与文件名前缀留出下的分数|
+|`heldout.csv.gz`|逐条核查测试视角、实例和定位 IoU。命中只按点集 IoU 判断。`report.json` 内 `acc25` 和 `acc50` 给出两个门槛的命中率与配对区间。60% 和 80% 可见性仅为展示诊断。|
 |`iterations.csv`|各轮奖励读取数、偏好对数、历史替换数、损失与验证决定。分叉行从 R6 开始，累计覆盖数也从分叉点重新统计|
 |`trace.json`|划分 A 种子 11 的 70 轮详细记录。pairs 的列依次为首选、随机备选、异实例处理后的备选、最终备选及两项实测奖励|
 |`display.csv`、`display.json`|核对定位、是否补图、独立匹配和真实保留率，使用原五个种子的主划分|
