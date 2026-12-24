@@ -13,3 +13,7 @@ replay.html
 *.ply
 reference_visibility.json
 reference_metrics.json
+captures/
+patches/
+detached/
+lang_eval.npy

@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>换个视角，能找到同一点吗？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172c3c;background:#fbfaf6;font:15px/1.62 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1130px;margin:auto;padding:28px 26px 44px}nav{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #b6c1c4;margin:20px 0 24px}button,select,input{accent-color:#08685c;color:inherit;font:inherit;cursor:pointer}button,select{border:1px solid #b4c0bf;border-radius:4px;background:#fff;padding:7px 11px}button:hover{border-color:#006655;background:#eef6f3}nav button{font-weight:600;border:0;background:none;padding:9px 18px;border-radius:0;border-bottom:3px solid transparent}button.on{border-color:#08685c;color:#08685c}h1{font-size:clamp(25px,4vw,37px);margin:3px 0;line-height:1.38;letter-spacing:-.8px}h2{margin:0 0 10px;font-size:21px}p{margin:6px 0 15px}small,.sub{color:#536971;font-size:14px}strong,.ey{color:#08685c} .ey{font-size:13px;letter-spacing:1.2px;font-weight:bold}.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:10px 0}.controls label{display:flex;gap:6px;align-items:center}#which{width:190px}#pics{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}figure{margin:0}.photo{position:relative}.photo img{width:100%;display:block}.dot{position:absolute;transform:translate(-50%,-50%);width:6%;aspect-ratio:1;border-radius:50%;border:3px solid #ffdf50;box-shadow:0 0 0 2px #0009,inset 0 0 0 1px #0009;display:grid;place-items:center}.dot:after{content:'';display:block;width:4px;height:4px;border-radius:50%;background:white;box-shadow:0 0 0 1px #333}figcaption{padding:6px 0;font-size:14px}.chosen figcaption{font-weight:bold;color:#00695c}#cand{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}#cand button{padding:4px;line-height:1.4;text-align:left;border:2px solid transparent;background:none}#cand button.on{border-color:#137369}#cand figcaption{padding:5px 2px}.note{border-left:3px solid #137369;padding:9px 15px;background:#ecf3f0;margin:16px 0}.base{margin-top:22px;border-top:1px solid #bfc8c5;padding-top:15px;font-size:13px;color:#566771}#noise input{width:min(420px,72%)}.track{height:10px;background:#dde2e0;display:flex;margin:10px 0 16px}.track i{background:#14766d}.track b{background:#dcb36a}.track em{background:#ac4c35}.pairs{display:grid;grid-template-columns:1fr 1fr;gap:46px;margin:25px 0}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:7px 5px;border-bottom:1px solid #d5dcda}td:first-child,th:first-child{text-align:left}th{font-weight:600}tr.focus{background:#e6f1ec;font-weight:bold}iframe{width:100%;height:1350px;border:none;background:#fff}#roundPlot{width:100%;max-height:285px}details{margin-top:14px}summary{cursor:pointer;color:#08685c}button:focus-visible,select:focus-visible{outline:3px solid #ae5b28}
+@media(max-width:700px){main{padding:18px 11px}body,button,select{font-size:14px}#pics,#cand{gap:6px}#cand{grid-template-columns:1fr 1fr}.pairs{grid-template-columns:1fr;gap:18px}nav{gap:1px}nav button{padding:7px 6px;font-size:13px}figcaption,#cand figcaption,.sub{font-size:12px}.dot{border-width:2px}#which{width:150px}td,th{font-size:12px;padding:6px 3px}iframe{height:1950px}}
+</style><main>
+<div class="ey">深度学习　 /　 递归自我改进　 /　 实验回放</div>
+<h1>换个视角，能找到同一点吗？</h1>
+<p class="sub">从原始观测、十轮训练记录和留出测试预测中重建。页面离线可用，不会重新训练模型。</p>
+<nav><button data-id="real" class="on">实拍选角</button><button data-id="noise">错误记忆</button><button data-id="all">方法对照</button><button data-id="old">原始十轮</button></nav>
+<section id="real">
+<div class="controls"><label>测试环境<select id="scene"><option>红色厨房</option><option>纸箱</option><option>餐厅</option></select></label><label>训练环境<select id="learn"></select></label><label>方法<select id="model"></select></label><label>命中半径<select id="rad"><option value="10">10 cm</option><option value="5">5 cm</option><option value="2">2 cm</option></select></label></div>
+<div class="controls"><button id="prev">上一条</button><input id="which" aria-label="样本" type="range" min="0" step="1"><span id="count"></span><button id="next">下一条</button><button id="win">找一条改对的</button><button id="loss">找一条改错的</button></div>
+<div id="split" class="sub"></div><div id="pics"></div>
+<div id="verdict" class="note"></div><h2>四张候选实拍图</h2><p class="sub">点选任意一张，检查该图的匹配位置。黄色圈标出实测像素位置，画面相似仍可能对应不同的三维点。</p><div id="cand"></div>
+<details><summary>怎样核对这条预测？</summary><p>这是图像局部匹配。源图只给出一个有深度记录的局部位置，选角器不会收到它的三维坐标。四个候选匹配点用各帧深度和相机位姿变换到同一坐标系，输出选中的点。评分阶段才计算与源图参考点的三维距离。离线包 matches.json 按样本编号从 0 起索引，predictions.csv.gz 的 view 是候选列编号，和实拍帧编号不同。这里固定种子 11，按样本顺序寻找相对于初始候选的下一条变化。</p></details>
+</section>
+<section id="noise" hidden><h2>一次误判会在记忆里留多久？</h2>
+<p>第 1 轮随机抽取约四分之一的训练查询，交换首选与备选得分。只追踪原本分数不同的配对。拖动滑块，观察重访后两项分数是否恢复正确次序。</p>
+<div class="controls">第 <strong id="rt"></strong> 轮 <input type="range" min="1" max="10" value="10" id="slider" aria-label="训练轮次"></div>
+<div id="roundPlot"></div><div class="pairs" id="bars"></div>
+<p class="sub">绿色表示恢复原顺序，黄色表示平局，红色表示仍颠倒。这里的对错只参照未受干扰的代理分。</p>
+<div class="note">锁定初次记录或让评分器持续颠倒同一对视角，两项任务的恢复率都为 0%。<span id="change"></span>记录得到纠正，最终选角仍可能不变或变差。</div>
+</section>
+<section id="all" hidden><h2>统一查询和预算下的结果</h2><p class="sub">每列均为百分比。语言任务以点集交并比判分，实拍任务以三维距离判分。两个任务的百分比不能相互比较。</p><div id="tables"></div><p class="note">每种策略的语言结果来自 477 条查询与 25 个种子。实拍结果来自 718 个源点、每个测试环境两种训练与验证顺序、10 个种子。同一查询的重复预测不能当作独立采集的数据。</p></section>
+<section id="old" hidden><iframe title="原始实验" id="history"></iframe></section>
+<div class="base">实拍图取自公开的 TSDF Fusion、KinFu 与《视觉 SLAM 十四讲》示例。帧号为各环境入选照片的局部编号。完整数据来源及版本见 views.json。</div></main>
+<script>
+const D=DATA_OBJECT,OLD="EARLIER_HTML";
+const $=id=>document.getElementById(id),names=['红色厨房','纸箱','餐厅'],fmt=v=>v.toFixed(2);
+const mnames={first:'初始候选',rawphoto:'直接用语义或外观',rawgeom:'直接用一致性',direct:'直接用融合分',fixed:'固定首选',dynamic:'动态首选',memfixed:'固定首选＋记忆',memory:'动态首选＋记忆',appearance:'仅语义或外观训练',agreement:'仅一致性训练',random:'随机偏好',clean_lock:'无干扰锁定',flip_refresh:'单次干扰后刷新',flip_lock:'单次干扰后锁定',persistent:'持续干扰'};
+if(!OLD)document.querySelector('[data-id=old]').hidden=true;
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{document.querySelectorAll('nav button').forEach(el=>{el.classList.toggle('on',b===el);$(el.dataset.id).hidden=el!==b});if(b.dataset.id==='old'&&!$('history').srcdoc)$('history').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(OLD),c=>c.charCodeAt(0)))};
+for(const k in mnames)$('model').add(new Option(mnames[k],k));$('model').value='memory';
+let ids=[],test,exp,rank,temp=-1;
+function setup(){test=$('scene').selectedIndex;ids=D.m.map((a,i)=>a[0]===test?i:-1).filter(i=>i>=0);$('which').max=ids.length-1;$('which').value=0;$('learn').innerHTML='';for(let n=0;n<3;n++)if(n!==test)$('learn').add(new Option(names[n],n));reset()}
+function reset(){let t=+$('learn').value;exp=''+t+(3-test-t)+test;temp=-1;show()}
+function photo(i,x,y,title,sel=false){return '<figure class="'+(sel?'chosen':'')+'"><div class="photo"><img alt="实拍帧 '+(i+1)+'" src="data:image/jpeg;base64,'+D.images[test][i]+'"><span class="dot" style="left:'+x/6.4+'%;top:'+y/4.8+'%"></span></div><figcaption>'+title+'</figcaption></figure>'}
+function show(){
+ let i=+$('which').value,z=ids[i],r=D.m[z],e=D.err[z],lim=+$('rad').value;
+ rank=D.view[exp][$('model').value][z];let v=temp<0?rank:temp;
+ $('count').textContent=(i+1)+' / '+ids.length;
+ $('split').textContent='划分 '+exp+'　训练 '+names[+exp[0]]+'　验证 '+names[+exp[1]]+'　测试 '+names[test]+'　种子 11　样本 #'+z;
+ $('pics').innerHTML=photo(r[1],r[2],r[3],'源图 · 第 '+(r[1]+1)+' 帧　目标位置')+photo(r[4][v],...r[5][v],(rank===v?'模型选择':'手动查看')+' · 第 '+(r[4][v]+1)+' 帧　误差 '+fmt(e[v])+' cm',true);
+ $('verdict').innerHTML='模型选择第 '+(r[4][rank]+1)+' 帧，三维误差 <b>'+fmt(e[rank])+' cm</b>，在 '+lim+' cm 内'+(e[rank]<=lim?'命中。':'未命中。')+'四张图中有 '+e.filter(x=>x<=lim).length+' 张可以命中。'+(v===rank?'':' 手动查看不改动模型分数。');
+ $('cand').innerHTML=e.map((a,k)=>'<button class="'+(k===v?'on':'')+'">'+photo(r[4][k],...r[5][k],'第 '+(r[4][k]+1)+' 帧 · '+fmt(a)+' cm'+(k===rank?'　已选':''),k===rank)+'</button>').join('');
+ Array.from($('cand').children).forEach((b,j)=>b.onclick=()=>{temp=j;show()});
+}
+function find(win){let lim=+$('rad').value;for(let i=1;i<=ids.length;i++){let n=(+$('which').value+i)%ids.length,z=ids[n],e=D.err[z];if((e[D.view[exp][$('model').value][z]]<=lim)===win&&(e[0]<=lim)!==win){$('which').value=n;reset();return}}$('verdict').textContent='当前配置下没有这种变化。请选择其他方法或环境。'}
+$('win').onclick=()=>find(true);$('loss').onclick=()=>find(false);
+$('scene').onchange=setup;for(const k of ['learn','model','rad'])$(k).onchange=reset;
+$('which').oninput=reset;for(let [b,h] of [['prev',-1],['next',1]])$(b).onclick=()=>{$('which').value=(+$('which').value+h+ids.length)%ids.length;reset()};
+function noise(){let k=+$('slider').value-1;$('rt').textContent=k+1;
+ let svg='<svg viewBox="0 0 690 235" style="width:100%;height:230px" role="img" aria-label="十轮恢复率">';
+ for(let y of [0,25,50,75,100])svg+='<path d="M50 '+(196-y*1.6)+' h570" stroke="#d2d8d5"/><text x="5" y="'+(201-y*1.6)+'" font-size="14">'+y+'%</text>';
+ for(let i=0;i<10;i++)svg+='<text x="'+(49+i*62)+'" y="218" font-size="14">'+(i+1)+'</text>';
+ svg+='<path d="M'+(54+k*62)+' 25 v171" stroke="#927d50" stroke-dasharray="4 3"/>';
+ $('bars').innerHTML=['L','P'].map((t,j)=>{const a=D.overall[t].memory.flip_refresh,r=a[k],c=['#225588','#0b7969'][j],nm=['语言定位','实拍定位'][j];let xy=a.map((v,i)=>[54+i*62,196-v.rate*1.6]);svg+='<polyline points="'+xy.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="'+xy[k][0]+'" cy="'+xy[k][1]+'" r="5" fill="'+c+'"/><text x="621" y="'+(53-j*21)+'" fill="'+c+'" font-size="15">'+nm+'</text>';
+ return '<div><b style="color:'+c+'">'+nm+'　'+fmt(r.rate)+'%</b><div class="track"><i style="width:'+r.rate+'%"></i><b style="width:'+r.tied*100/r.contaminated+'%"></b><em style="flex:1"></em></div>纠正 '+r.correct+'　平局 '+r.tied+'　仍颠倒 '+r.wrong+'</div>'}).join('');
+ $('roundPlot').innerHTML=svg+'</svg>'}
+$('slider').oninput=noise;noise();
+$('tables').innerHTML=['L','P'].map(t=>'<h3>'+(t==='L'?'语言定位 · 11,925 次预测':'跨场景实拍 · 14,360 次预测')+'</h3><table><tr><th>策略</th>'+(t==='L'?'<th>Acc@.25</th><th>Acc@.50</th><th>mIoU</th>':'<th>10 cm</th><th>5 cm</th><th>2 cm</th>')+'</tr>'+Object.entries(mnames).map(([k,n])=>'<tr class="'+(k==='memory'?'focus':'')+'"><td>'+n+'</td>'+D.overall[t].overall[k].slice(1).map(x=>'<td>'+fmt(x)+'</td>').join('')+'</tr>').join('')+'</table>').join('');
+$('change').textContent='十轮后，允许刷新相对锁定的净命中变化为'+['L','P'].map((t,i)=>{let d=D.overall[t].diff['flip_refresh-flip_lock'],n=d.rescued-d.lost;return (i?'实拍任务 ':'语言任务 ')+(n>0?'+':'')+n+' 次'}).join('，')+'。';setup();find(true);
+</script></html>

@@ -1,0 +1,346 @@
+[
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/camera-intrinsics.txt",
+  "sha": "db5f8217e0097a708d573748b03e5e25dbd5e794",
+  "size": 225,
+  "local": "seqA/0K"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000000.pose.txt",
+  "sha": "8f7325eacf517e51027b0e6fa64939aa83bf7dfd",
+  "size": 403,
+  "local": "seqA/0p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000000.depth.png",
+  "sha": "2ab3308ba4dd66e7d8eb45db952196567ed0554b",
+  "size": 88182,
+  "local": "seqA/0d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000000.color.jpg",
+  "sha": "dd0c78171e95bb848354db5b5c12cc0689cc607c",
+  "size": 53047,
+  "local": "seqA/0c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000024.pose.txt",
+  "sha": "1b4e5d65615330ba3b06742984710952af47ead5",
+  "size": 403,
+  "local": "seqA/2p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000024.depth.png",
+  "sha": "012da2474fd23702d67fd15a701dbabd4ad25567",
+  "size": 88438,
+  "local": "seqA/2d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000024.color.jpg",
+  "sha": "f6201bf2a2eb947da740f9a11cb29668724925e8",
+  "size": 51221,
+  "local": "seqA/2c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000048.pose.txt",
+  "sha": "79cdd32263ab72bc06cef8e10dbce603a0b503c8",
+  "size": 403,
+  "local": "seqA/4p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000048.depth.png",
+  "sha": "15b8b8e0c4b828acbeb407229c9899a815438d7e",
+  "size": 87994,
+  "local": "seqA/4d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000048.color.jpg",
+  "sha": "6fd7ab4c6dc32e210b2fa380a3883f2a21161a17",
+  "size": 47490,
+  "local": "seqA/4c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000072.pose.txt",
+  "sha": "7ea0b441a330c21b5246f65c9ca41ca078cf2e02",
+  "size": 403,
+  "local": "seqA/6p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000072.depth.png",
+  "sha": "31f96e3cf20e34f2364de3650efe8f01f1d676dc",
+  "size": 88970,
+  "local": "seqA/6d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000072.color.jpg",
+  "sha": "5613ede2962242951d1a70a98e2e4ad0e3310cad",
+  "size": 49423,
+  "local": "seqA/6c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000096.pose.txt",
+  "sha": "99ddfc29ad64e13ea86050f361735c78e782f7a5",
+  "size": 404,
+  "local": "seqA/8p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000096.depth.png",
+  "sha": "054fe3541a315dcb994b50d329fa20f2d069fe4c",
+  "size": 87142,
+  "local": "seqA/8d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion-python",
+  "ref": "3f22a940d90f684145b1f29b1feaa92e09eb1db6",
+  "path": "data/frame-000096.color.jpg",
+  "sha": "0186af5d531e0af3d16b33937c0039098f097fde",
+  "size": 42558,
+  "local": "seqA/8c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/intrinsics.K.txt",
+  "sha": "6d3d0dd02f9e6eb4182bc866eceaf10056ec337d",
+  "size": 85,
+  "local": "seqD/0K"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000015.pose.txt",
+  "sha": "a25671e5eb24c5ade7b6f07162defce793f5512c",
+  "size": 32,
+  "local": "seqD/0p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000015.depth.png",
+  "sha": "de3cf46eae0414ad8bcbd2fe145546103b5aa2d8",
+  "size": 147474,
+  "local": "seqD/0d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000015.color.png",
+  "sha": "a62741c170c0786d4332ccd19c491bf6d67be207",
+  "size": 389134,
+  "local": "seqD/0c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000039.pose.txt",
+  "sha": "02aae9643fbd300aed776ebd6bf588d6ded8b154",
+  "size": 259,
+  "local": "seqD/2p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000039.depth.png",
+  "sha": "d858a6ebec0c1decc373ffb340db8d9cd494b7db",
+  "size": 143664,
+  "local": "seqD/2d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000039.color.png",
+  "sha": "533618176c34555c789038f4c1fe7cd4c63585e0",
+  "size": 366669,
+  "local": "seqD/2c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000063.pose.txt",
+  "sha": "dd0909dcfead7590f4cd0ce6383cc2d1b0f3d073",
+  "size": 253,
+  "local": "seqD/4p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000063.depth.png",
+  "sha": "7a59f3a7c660482e380c02a504e4f952eebbe887",
+  "size": 130805,
+  "local": "seqD/4d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000063.color.png",
+  "sha": "72c883b139f2e90230db4979d4e7e07446e6c7d9",
+  "size": 356734,
+  "local": "seqD/4c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000087.pose.txt",
+  "sha": "2441483ce68448ec3c8194bd6fbde7f7416394db",
+  "size": 250,
+  "local": "seqD/6p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000087.depth.png",
+  "sha": "8833682eb47ee5dbf05095bae9964fea4f066606",
+  "size": 128098,
+  "local": "seqD/6d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000087.color.png",
+  "sha": "0d723b62a8adfa7d775a4f15a18a6ff0defa04f1",
+  "size": 333576,
+  "local": "seqD/6c"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000111.pose.txt",
+  "sha": "f3735aa65158e122ec0dd027c5f950fb468a7f8d",
+  "size": 249,
+  "local": "seqD/8p"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000111.depth.png",
+  "sha": "8235c57dbc76461906aea72d4330d20d9080d2fc",
+  "size": 120217,
+  "local": "seqD/8d"
+ },
+ {
+  "repo": "andyzeng/tsdf-fusion",
+  "ref": "afbd0d16dcb2afb95e71d19fcddb2f926055d08b",
+  "path": "old-version/data/sample/frame-000111.color.png",
+  "sha": "d3ba23fc875a755c0178f537fee8853a3100bc3b",
+  "size": 343114,
+  "local": "seqD/8c"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/pose.txt",
+  "sha": "cf878f5aeb1a2677fc70ec435ae866f7989a10d2",
+  "size": 346,
+  "local": "seqE/0p"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/depth/1.pgm",
+  "sha": "eb4f8392911dbc8eac6b2826d48ec520361a609c",
+  "size": 614417,
+  "local": "seqE/0d"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/color/1.png",
+  "sha": "4308bfb34e5431c9e8514935b1c6b2432d518139",
+  "size": 444606,
+  "local": "seqE/0c"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/depth/2.pgm",
+  "sha": "1d887fcb631e1eed38b77ef2644ac0b952f17e72",
+  "size": 614417,
+  "local": "seqE/1d"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/color/2.png",
+  "sha": "89c961bb002dbcc6b2e3d50063c625681163a48c",
+  "size": 446856,
+  "local": "seqE/1c"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/depth/3.pgm",
+  "sha": "225e036596453455b040978c8c5668c8b59d1776",
+  "size": 614417,
+  "local": "seqE/2d"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/color/3.png",
+  "sha": "f74f2d861997f08469b37cc7db2bc4a5f1410630",
+  "size": 418878,
+  "local": "seqE/2c"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/depth/4.pgm",
+  "sha": "5f05b1db8e722d1aec046cb6661751052cd66790",
+  "size": 614417,
+  "local": "seqE/3d"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/color/4.png",
+  "sha": "684ed06c49d83a65fe7f233dc235035cc8e54959",
+  "size": 424062,
+  "local": "seqE/3c"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/depth/5.pgm",
+  "sha": "0b0807f9e1271ce9c7e8f7aa6c83990f47bf463d",
+  "size": 614417,
+  "local": "seqE/4d"
+ },
+ {
+  "repo": "gaoxiang12/slambook2",
+  "ref": "e62d9cd1f95bab337fb4251608543b71d004c420",
+  "path": "ch5/rgbd/color/5.png",
+  "sha": "dc709321764c0ab7b9a8e470fdb8ac3c1237e937",
+  "size": 430287,
+  "local": "seqE/4c"
+ }
+]

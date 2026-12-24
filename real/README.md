@@ -123,3 +123,31 @@ python locate.py --rgb data/livingroom_14_image.png --depth data/livingroom_14_d
 - 所有测试帧都来自单帧实拍深度图，投影不能补回背面。60 条测试查询没有合格候选，另有 29 条在全部视角中均未选中合格候选。应先区分候选缺失、匹配失败与排序失败。
 
 本项目使用 AI 辅助检索、实现、复跑、统计与写作。实拍数据取自 TUM RGB-D Scribble Benchmark，请遵守上游数据与权重条款。
+
+## 三维定位中的自动反馈和错误记忆
+
+新增两项实验。原有实验继续使用点集 IoU 作为训练反馈，追加实验在偏好训练与验证时不读取目标 IoU 或源点坐标。两个任务从不同的输入出发。
+
+- 语言任务 L 仍用 TUM 的 154 张实拍深度图和六个虚拟投影。训练指令来自检测类名，测试集沿用原模板。定位达标以点集 IoU ≥ 0.25 为准，另报 0.50。检测与图文编码器已有预训练，测试任务的制作也使用了标注。
+- 实拍任务 P 在红色厨房、纸箱、餐厅之间轮流训练、验证、测试。每个场景五帧，用源图局部纹理在四张其他实拍图中找同一个三维点。10 cm 为主半径，另报 5、2 cm。这项任务只验证多视角几何，不是自然语言定位。
+- 设计见 PROTOCOL.md，个人方向判断见 prediction.md。查看首次得分后追加 persistent 持续误判对照及语言任务按帧与种子配对重采样。测试集未用于挑轮次，全部运行十轮。相同数据上的追加分析不能替代全新场景的确认性研究。
+
+### 运行新增实验
+
+在 real 目录运行以下命令。先按下文从公开 TUM 数据生成 frozen.json.gz。旧的 run.cmd 跑到原实验回放为止，新增实验另行执行。新脚本不会改写旧实验的数值结果。
+
+    python run_blind.py --download
+
+首次下载三个公开仓库的指定样例，共 43 个小文件，约 8.4 MB。网络可用时会依据 views.json 按版本、文件长度和 Git 对象校验值核对。可中断后重试。来源包括 [TSDF Fusion Python](https://github.com/andyzeng/tsdf-fusion-python)、[KinFu](https://github.com/andyzeng/tsdf-fusion/tree/master/old-version) 与 [《视觉 SLAM 十四讲》](https://github.com/gaoxiang12/slambook2/tree/master/ch5/rgbd)。实拍数据的使用遵循上游条款。代码库不存放采集图像或模型权重。
+
+配套离线包已有 TUM 冻结观测、三组多视角匹配和缩略图，安装 NumPy 2.3.5 后执行以下命令。重新提取实拍特征时还需 Pillow，包中提供版本说明。
+
+    python run_blind.py
+
+### 从训练到核验
+
+1. capture.py 以每个场景 5 个 RGB-D 帧的相机位姿构造公共坐标系。8 × 6 网格从有深度的纹理位置选取查询。保留原始 640 × 480 像素坐标，图像显示和纹理描述使用半分辨率。源点坐标只写入 test_xyz.npy。餐厅采用 joinMap.cpp 的标定和四元数约定。
+2. detach.py 只从白名单提取训练帧信息，使用删除标注及重新配对标注的两项检查。生成的请求列表中仅保留可见的测试文本和索引。run_blind.py 在临时工作目录只复制三个代码文件与六个输入文件。该过程为逻辑隔离，未施加系统权限沙箱。
+3. blind.py 只根据训练与验证分数进行迭代。输出十轮记录、所有测试选择和校验文件后才启动 score_blind.py。后者独立读取参考答案、检查文件完整性、复算结果。运行 audit_blind.py 核对逐轮配对、参数更新、验证门槛、错误注入和按组差异。执行 exhibit.py 构建无需服务器的回放页。
+4. 打开 results/blind/lab.html。首屏按顺序寻找首个比初始候选好的例子，可切换到失败例。实拍页固定种子 11，方法对照与错误记忆页汇总所有种子。旧版回放存在时也在此页提供。查看 rounds.csv、predictions.csv.gz、trace.json.gz、scored.json 和 paired.json 分别核对训练、每条预测、示例权重、统计和差值。对照表的第二至第四项为百分比。详见 PROTOCOL.md。
+5. 字段对照为 first 随机排列首项或原相机，direct 直接最大化融合分，rawphoto 和 rawgeom 为直接选取单项最高分。dynamic 和 fixed 无记忆，memory 和 memfixed 有记忆。appearance 和 agreement 分别只用第一项或第二项评分训练并验证，保留全部输入特征。random 打乱偏好方向，保留真实的代理验证。flip_refresh、flip_lock、clean_lock 和 persistent 分别指单次干扰随后刷新、单次干扰首次写入锁定、无干扰锁定和持续错误。指标为冻结观测上的探索性结果。
