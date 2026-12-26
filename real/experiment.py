@@ -43,32 +43,68 @@ def prepare(records,kind="fusion"):
                 best_proposal=max(t['iou'],default=0.)))
     return metadata,np.array(xs),np.array(pred),np.array(iou),np.array(biou),folds
 
-def fit_loop(x_train,reward,x_valid,judge,seed,fold,mode,lr):
-    # The two callables only return the values of the chosen actions.
-    p=init(seed,x_train.shape[2])
-    val=judge(choose(x_valid,p))
-    history=[p];trace=[];pairs=[]
-    for t in range(1,NROUND+1):
-        rng=np.random.default_rng([seed,fold,t,117])
-        v=choose(x_train,history[0] if mode=='fixed' else p)
-        u=(v+rng.integers(1,x_train.shape[1],len(v)))%x_train.shape[1]
-        a,b=reward(v),reward(u)
-        ii=np.flatnonzero(np.abs(a-b)>1e-6)
-        favor=a>b if mode!='noise' else rng.random(len(v))<.5
-        pos=np.where(favor,v,u)
-        neg=np.where(favor,u,v)
-        child,loss0,loss1=update(x_train[ii,pos[ii]],x_train[ii,neg[ii]],p,lr=lr)
-        new=judge(choose(x_valid,child))
-        accept=bool(new>val+1e-10 or mode=='ungated')
-        delta=float(np.linalg.norm(np.concatenate([(c-o).ravel() for c,o in zip(child,p)])))
-        trace.append(dict(round=t,pairs=len(ii),first_better=int((a>b+1e-6).sum()),
-                     probe_better=int((b>a+1e-6).sum()),changed=int((v!=0).sum()),
-                     val_before=val,val_candidate=new,val_kept=new if accept else val,
-                     loss_before=loss0,loss_after=loss1,accepted=accept,update_norm=delta))
-        pairs.append(np.column_stack([v,u,a,b,np.where(np.abs(a-b)>1e-6,pos,-1)]))
-        if accept: p,val=child,new
-        history.append(p)
-    return history,trace,pairs
+def sample_views(x, params, rng):
+    """每条查询只比较两个不同视角。首选由传入的策略决定。"""
+    n_views = x.shape[1]
+    if n_views < 2:
+        raise ValueError("At least two views are required for preference learning.")
+    first = choose(x, params)
+    other = (first + rng.integers(1, n_views, len(first))) % n_views
+    return first, other
+
+
+def preference_pairs(first, other, reward, rng, random_direction=False):
+    """仅评价已选两列。平局留在日志中，但不进入损失。"""
+    a, b = reward(first), reward(other)
+    informative = np.abs(a - b) > 1e-6
+    # 随机方向对照只改变偏好方向，仍以相同规则识别平局。
+    prefer_first = rng.random(len(first)) < 0.5 if random_direction else a > b
+    winner = np.where(prefer_first, first, other)
+    loser = np.where(prefer_first, other, first)
+    log = np.column_stack([first, other, a, b, np.where(informative, winner, -1)])
+    indices = np.flatnonzero(informative)
+    return indices, winner[indices], loser[indices], log
+
+
+def fit_loop(x_train, reward, x_valid, judge, seed, fold, mode, lr):
+    """以独立的反馈、验证接口运行闭环，返回保留状态、轮次日志和逐查询反馈。"""
+    if mode not in MODES:
+        raise ValueError(f"Unknown sampling strategy: {mode}")
+    params = init(seed, x_train.shape[2])
+    retained_score = judge(choose(x_valid, params))
+    history, trace, feedback = [params], [], []
+
+    for step in range(1, NROUND + 1):
+        rng = np.random.default_rng([seed, fold, step, 117])
+        # 固定首选组仍更新网络，只冻结用于选择训练样本的策略。
+        sampler = history[0] if mode == "fixed" else params
+        first, other = sample_views(x_train, sampler, rng)
+        indices, winner, loser, log = preference_pairs(
+            first, other, reward, rng, random_direction=(mode == "noise")
+        )
+        candidate, loss_before, loss_after = update(
+            x_train[indices, winner], x_train[indices, loser], params, lr=lr
+        )
+        trial_score = judge(choose(x_valid, candidate))
+        accepted = bool(mode == "ungated" or trial_score > retained_score + 1e-10)
+        delta = np.concatenate([(new - old).ravel() for new, old in zip(candidate, params)])
+        trace.append(dict(
+            round=step, pairs=len(indices),
+            first_better=int((log[:, 2] > log[:, 3] + 1e-6).sum()),
+            probe_better=int((log[:, 3] > log[:, 2] + 1e-6).sum()),
+            changed=int((first != 0).sum()),
+            val_before=retained_score, val_candidate=trial_score,
+            val_kept=trial_score if accepted else retained_score,
+            loss_before=loss_before, loss_after=loss_after,
+            accepted=accepted, update_norm=float(np.linalg.norm(delta)),
+        ))
+        feedback.append(log)
+        # 回退只影响权重。无论是否接受，均保留本轮观察以便逐轮核验。
+        if accepted:
+            params, retained_score = candidate, trial_score
+        history.append(params)
+    return history, trace, feedback
+
 
 def describe(x,b):
     return dict(n=len(x),miou=100*float(np.mean(x)),acc25=100*float(np.mean(x>=.25)),
