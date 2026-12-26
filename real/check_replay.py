@@ -1,4 +1,5 @@
 """离线核对已发布的交互回放。仅用标准库，不执行 HTML 里的脚本。"""
+from collections import Counter
 import base64
 import itertools
 import json
@@ -100,11 +101,43 @@ def check_rounds(study):
     require([curve[i] for i in (0, 60, 80)] == [329, 308, 277], "图 13 的联合成功次数不符")
 
 
+def branch_effect(study):
+    """在分支第一次更新之前，用相同的首选与随机备选隔离记忆的影响。"""
+    kept = study["runs"]["M1"][5]
+    reset = study["runs"]["reset"][0]
+    require(kept["round"] == reset["round"] == 6, "分支轮次错位")
+    require(kept["val_old"] == reset["val_old"], "分支起点不同")
+
+    def sign(pair):
+        gap = pair[4] - pair[5]
+        return 0 if abs(gap) <= 1e-6 else (1 if gap > 0 else -1)
+
+    transitions = Counter()
+    examples = []
+    for i, (before, after) in enumerate(zip(reset["pairs"], kept["pairs"], strict=True)):
+        require(before[:3] == after[:3] and before[4] == after[4], f"配对前提不一致 #{i}")
+        if before[3] == after[3]:
+            require(before == after, f"同一视角反馈不一致 #{i}")
+            continue
+        change = sign(before), sign(after)
+        transitions[change] += 1
+        if change == (1, -1):
+            examples.append(i)
+    require(sum(transitions.values()) == kept["overrides"] == 30, "历史替换数不符")
+    require(transitions == {(0, -1): 10, (1, -1): 6, (-1, -1): 14}, "第 6 轮偏好转移不符")
+    require(kept["useful"] - reset["useful"] == transitions[0, -1], "有效对数差异不符")
+    return transitions, examples
+
+
 def main():
     data, study = read_replay()
     check_matches(data)
     check_memory(data)
     check_rounds(study)
+    changes, queries = branch_effect(study)
+    print(f"第 6 轮的 {sum(changes.values())} 次替换：{changes[0, -1]} 次解除平局，"
+          f"{changes[1, -1]} 次由首选胜变为备选胜，{changes[-1, -1]} 次仍为备选胜。")
+    print("由首选胜变为备选胜的查询序号", queries)
     print("PASS  718 个实拍点，6 种环境划分，15 种策略，70 轮训练记录。")
     print("表 XXI   #4 与 #80 的定位误差已核对。")
     print("表 XXII  排序恢复率：语言 87.50%，实拍 92.95%。")
